@@ -126,7 +126,7 @@ pwsh ./scripts/install.ps1 -All -BurpMcp
 | **Hermes Agent** | `~/.hermes/skills/` | `--hermes` |
 | **Google AntiGravity** | `~/.gemini/config/skills/` | `--antigravity` |
 
-`--all` (`-All`) detects installed harnesses and copies skills to each harness's path (`~/.claude/skills`, `~/.agents/skills`, `~/.hermes/skills`, `~/.gemini/config/skills`); `--burp-mcp` (`-BurpMcp`) wires the Burp MCP server into each. The full *knowledge* layer ports to all five — the slash commands and `/hunt` engine stay Claude-Code-only by design.
+`--all` (`-All`) detects the installed skill harnesses listed above. Use `--burp-mcp` (`-BurpMcp`) for Burp MCP setup. For Gemini CLI, explicitly add `--gemini` (PowerShell `-Gemini`) to install one command for reviewing local changes for data loss. Run it with `/cbh:diff --source <base> [head]`. The full set of 16 slash commands ships with Claude Code.
 
 → [Multi-harness guide](docs/multi-harness.md)
 

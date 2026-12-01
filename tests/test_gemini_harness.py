@@ -10,6 +10,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
 from eval import run_eval
 from scripts import convert_gemini_commands as commands
 from scripts import setup_harness_mcp as wiring
@@ -26,6 +31,17 @@ class InstallTests(unittest.TestCase):
         self.root = self.base / "A/.gemini"
         self.registry = self.base / "receipts"
         self.path = self.root / commands.COMMAND
+
+    @unittest.skipUnless(tomllib, "TOML parsing requires Python 3.11+")
+    def test_installed_toml_contains_only_the_local_review(self):
+        commands.install(self.root, self.registry, SOURCE)
+        self.assertEqual(list(self.root.rglob("*.toml")), [self.root / "commands/cbh/diff.toml"])
+        with self.path.open("rb") as installed:
+            prompt = tomllib.load(installed)["prompt"]
+        self.assertIn("/cbh:diff --source <base> [head]", prompt)
+        self.assertIn("git diff --no-ext-diff --no-textconv", prompt)
+        self.assertEqual(prompt.count("{{args}}"), 1)
+        self.assertNotIn("recon/<target>/manifest.json", prompt)
 
     def test_existing_and_edited_commands_survive_install_and_uninstall(self):
         self.path.parent.mkdir(parents=True)
@@ -145,12 +161,15 @@ class CredentialTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"GEMINI_CLI_HOME": tmp}):
             config = Path(tmp, ".gemini/settings.json")
             config.parent.mkdir()
-            original = b'{"theme":"dark","old":"FAKE_OLD_SECRET"}'
+            original = b'{"theme":"dark","old":"FAKE_OLD_SECRET","mcpServers":{"other":{"command":"local"}}}'
             config.write_bytes(original)
             wiring.write_gemini("python3", ["fixture.py"], {"TOKEN": "FAKE_NEW_SECRET"}, False, "test")
             backup, = config.parent.glob("settings.json.bak-*")
             self.assertEqual(backup.read_bytes(), original)
-            self.assertEqual(json.loads(config.read_text())["theme"], "dark")
+            updated = json.loads(config.read_text())
+            self.assertEqual(updated["theme"], "dark")
+            self.assertEqual(updated["mcpServers"]["other"], {"command": "local"})
+            self.assertEqual(updated["mcpServers"]["test"]["args"], ["fixture.py"])
             if os.name != "nt":
                 for path in [backup, config]:
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)

@@ -104,7 +104,7 @@ pwsh ./scripts/install.ps1 -AntiGravity  # just Google AntiGravity
 pwsh ./scripts/install.ps1 -Agents -BurpMcp   # also wire your Burp MCP into those harnesses
 ```
 
-Slash commands, the plugin marketplace, and the `/hunt` engine are Claude-Code-only; other harnesses get the skill knowledge + Burp MCP. Full details and per-harness MCP snippets: [`docs/multi-harness.md`](docs/multi-harness.md).
+The Claude Code plugin includes the full slash-command set and `/hunt` workflow. Gemini CLI users can add the local source-review command by explicitly passing `--gemini` or `-Gemini`, including when using `--all` or `-All`. The [multi-harness guide](docs/multi-harness.md) covers MCP setup.
 
 ## Step 3 — (Optional) Set up Burp MCP
 

@@ -158,6 +158,12 @@ args = ["/path/to/BugHunter/mcp/hackerone/server.py"]
 
 **Hermes** — same stdio command under the `mcp_servers:` block; see the Hermes MCP guide. On Windows give the full path to `python.exe` (`python3` there is often the Store stub).
 
+## Gemini CLI
+
+To add the local source-review command, run `bash scripts/install.sh --gemini` or `pwsh ./scripts/install.ps1 -Gemini` from the checkout. This explicit flag adds `commands/cbh/diff.toml` under the Gemini settings directory. Run `/cbh:diff --source <base> [head]` for a second pass on changes that could overwrite or delete data.
+
+To add public advisory lookup independently, run `python3 scripts/setup_harness_mcp.py --gemini --google-search`. This registers the `google-search` server in Gemini's `settings.json`. Its single tool, `lookup_advisories`, queries public advisory publishers and works without an API key. Both setup paths use `~/.gemini` by default, or `$GEMINI_CLI_HOME/.gemini` when set.
+
 ## Verify it loaded
 - **OpenCode / Codex / Hermes / Google AntiGravity:** open the tool and describe a task (e.g. *"test this endpoint for SSRF"*) — the matching `hunt-*` skill should auto-load by its description, same as in Claude Code.
 - **Hermes:** `hermes skills` should list the bundle from `~/.hermes/skills/`.

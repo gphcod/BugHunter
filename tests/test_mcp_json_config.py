@@ -10,6 +10,22 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "setup_harness_mcp.py
 
 
 class HarnessConfigTest(unittest.TestCase):
+    def test_invalid_gemini_settings_preserve_original_bytes(self):
+        for original in (b"{broken json\r\n", b'{"mcpServers": []}\n'):
+            with self.subTest(original=original), tempfile.TemporaryDirectory() as tmp:
+                settings = Path(tmp, ".gemini", "settings.json")
+                settings.parent.mkdir()
+                settings.write_bytes(original)
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT), "--gemini", "--google-search"],
+                    capture_output=True, text=True,
+                    env={**os.environ, "HOME": tmp, "USERPROFILE": tmp, "GEMINI_CLI_HOME": tmp},
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("Gemini CLI: cannot update", result.stdout)
+                self.assertEqual(settings.read_bytes(), original)
+                self.assertEqual(list(settings.parent.iterdir()), [settings])
+
     def test_invalid_json_shapes_leave_files_intact_and_do_not_block_codex(self):
         for bad_config in ("[]", '{"mcp":null}', '{"mcp":[]}', "{"):
             with self.subTest(bad_config=bad_config), tempfile.TemporaryDirectory() as tmp:
