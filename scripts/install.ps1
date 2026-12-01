@@ -1,5 +1,5 @@
 # =====================================================================
-# install.ps1 - Install Claude-BugHunter bundle (Windows / PowerShell)
+# install.ps1 - Install BugHunter bundle (Windows / PowerShell)
 #
 # Native Windows port of install.sh. No WSL, no bash required.
 # Requires: Windows PowerShell 5.1+ or PowerShell 7+.
@@ -279,7 +279,7 @@ if (-not (Test-Path -LiteralPath $SkillsSource -PathType Container)) {
 $skillCount = (Get-ChildItem -LiteralPath $SkillsSource -Directory).Count
 
 # --- Claude Code (always): skills + commands + hunt.ps1 ----------------
-Write-Host "Installing Claude-BugHunter bundle from $RepoDir"
+Write-Host "Installing BugHunter bundle from $RepoDir"
 if ($DO_AGENTS -or $DO_HERMES -or $DO_ANTIGRAVITY) { Write-Host "(multi-harness mode)" }
 Write-Host ''
 

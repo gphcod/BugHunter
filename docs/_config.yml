@@ -1,14 +1,14 @@
-# GitHub Pages config for the claude-bughunter docs site.
+# GitHub Pages config for the BugHunter docs site.
 # Built from the /docs folder. Uses just-the-docs for built-in search.
-title: claude-bughunter
+title: BugHunter
 description: >-
   A Claude skill bundle that turns Claude Code into a senior bug-hunting
   researcher and external red-team operator. 85 skills, 681 disclosed-report
   patterns, enterprise attack matrices, Burp MCP integration.
 remote_theme: just-the-docs/just-the-docs
 
-url: "https://elementalsouls.github.io"
-baseurl: "/Claude-BugHunter"
+url: "https://gphcod.github.io"
+baseurl: "/BugHunter"
 
 # Search (just-the-docs built-in)
 search_enabled: true
@@ -19,7 +19,7 @@ search:
 # Repo links in the nav footer
 aux_links:
   "GitHub":
-    - "https://github.com/elementalsouls/Claude-BugHunter"
+    - "https://github.com/gphcod/BugHunter"
   "Sponsor — ApiSmart":
     - "https://www.apismart.ai/"
 aux_links_new_tab: true

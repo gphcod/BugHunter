@@ -64,7 +64,7 @@ CHECKS = [
     ("README.md", r"Also ships \*\*(\d+) slash commands\*\*", "commands", "documentation table footer"),
     ("README.md", r"\(8 of (\d+) skills \+ (\d+) slash commands\)", ("total", "commands"), "vendored-foundation credit"),
     ("SECURITY.md", r"installing (\d+) `SKILL\.md` files", "total", "supply-chain-trust intro"),
-    ("USAGE.md", r"the (\d+)-skill Claude-BugHunter bundle", "total", "doc intro"),
+    ("USAGE.md", r"the (\d+)-skill BugHunter bundle", "total", "doc intro"),
     ("USAGE.md", r"copies (\d+) skills \+ (\d+) commands into Claude Code", ("total", "commands"), "quickstart code block"),
     ("USAGE.md", r"(\d+) `hunt-\*` skills \+ \d+ enterprise-platform skills", "hunt", "phase-3 architecture table row"),
     ("USAGE.md", r"### Hunt — (\d+) per-class web skills", "hunt", "skill-inventory section header"),

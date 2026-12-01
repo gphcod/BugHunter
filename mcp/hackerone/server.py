@@ -15,7 +15,7 @@ HackerOne Hacker API, read-only — nothing here submits or changes anything):
   list_my_reports           your own reports, optionally for one program
 
 Register with Claude Code:
-  claude mcp add --scope user hackerone -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+  claude mcp add --scope user hackerone -- python3 /path/to/BugHunter/mcp/hackerone/server.py
 (On Windows use the full path to python.exe; `python3` there is often the Microsoft Store stub.)
 
 The GraphQL endpoint, request headers and report field set are reused from

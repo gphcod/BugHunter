@@ -27,13 +27,13 @@ from the plugin's installed copy, and takes the optional username and token as p
 in secure storage):
 
 ```bash
-echo '{"hackerone_api_username":"<your username>","hackerone_api_token":"<your token>"}' | claude plugin configure claude-bughunter@elementalsouls --values-stdin
+echo '{"hackerone_api_username":"<your username>","hackerone_api_token":"<your token>"}' | claude plugin configure bughunter@gphcod --values-stdin
 ```
 
 Without the plugin, register it by hand. Claude Code:
 
 ```bash
-claude mcp add --scope user hackerone -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+claude mcp add --scope user hackerone -- python3 /path/to/BugHunter/mcp/hackerone/server.py
 ```
 
 With the logged-in tools:
@@ -41,7 +41,7 @@ With the logged-in tools:
 ```bash
 claude mcp add --scope user hackerone \
   -e HACKERONE_API_USERNAME=<your username> -e HACKERONE_API_TOKEN=<your token> \
-  -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+  -- python3 /path/to/BugHunter/mcp/hackerone/server.py
 ```
 
 On Windows give the full path to `python.exe`: `python3` there is often the Microsoft Store stub, which does not

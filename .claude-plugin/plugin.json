@@ -1,13 +1,13 @@
 {
-  "name": "claude-bughunter",
+  "name": "bughunter",
   "description": "85-skill bug-hunting & external red-team bundle for Claude Code — 58 hunt-* web/vuln-class + framework skills, enterprise platform attack chains (M365/Entra, Okta, SharePoint, vCenter, SSL-VPN, APK/iOS), recon/OSINT, reporting & validation gates, and Burp MCP integration. Skills auto-load by topic; 16 slash commands included.",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": {
     "name": "Sachin Sharma",
     "url": "https://github.com/elementalsouls"
   },
-  "homepage": "https://elementalsouls.github.io/Claude-BugHunter",
-  "repository": "https://github.com/elementalsouls/Claude-BugHunter",
+  "homepage": "https://github.com/gphcod/BugHunter",
+  "repository": "https://github.com/gphcod/BugHunter",
   "license": "MIT",
   "userConfig": {
     "hackerone_api_username": {

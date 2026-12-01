@@ -1,6 +1,6 @@
 # Credits
 
-Claude-BugHunter is **the author's bug-hunting stack**, with a vendored foundation layer from upstream community work. Full attribution below.
+BugHunter is **the author's bug-hunting stack**, with a vendored foundation layer from upstream community work. Full attribution below.
 
 ---
 

@@ -23,6 +23,8 @@ versioning is loosely [SemVer](https://semver.org/) at the bundle level.
   placeholder, so the file no longer ships a verbatim runnable RCE string.
 
 ### Added
+- Renamed this fork to `BugHunter` and its Claude Code plugin to `bughunter@gphcod`.
+  The source-review command is now `/bughunter:diff --source <base> [head]`.
 - Added `/diff --source <base> [head]` as an opt-in second pass after ordinary
   code review for changes that can overwrite or delete user data.
 - **Disclosed-report grounding expanded 433 → 608 individually cited reports across
@@ -394,6 +396,6 @@ versioning is loosely [SemVer](https://semver.org/) at the bundle level.
 - Initial public release: 51 skills + 16 slash commands, vendored foundation from
   `shuvonsec/claude-bug-bounty`, Burp MCP integration, recon pipeline.
 
-[Unreleased]: https://github.com/elementalsouls/Claude-BugHunter/compare/v2.1...HEAD
+[Unreleased]: https://github.com/gphcod/BugHunter/compare/v2.1...HEAD
 [2.1]: https://github.com/elementalsouls/Claude-BugHunter/compare/v2.0...v2.1
 [2.0]: https://github.com/elementalsouls/Claude-BugHunter/releases/tag/v2.0

@@ -1,24 +1,24 @@
 {
-  "name": "elementalsouls",
+  "name": "gphcod",
   "owner": {
-    "name": "Sachin Sharma",
-    "url": "https://github.com/elementalsouls"
+    "name": "gphcod",
+    "url": "https://github.com/gphcod"
   },
   "metadata": {
-    "description": "Offensive-security skill bundles for Claude Code by ElementalSoul.",
-    "version": "2.2.0"
+    "description": "BugHunter plugin marketplace.",
+    "version": "2.3.0"
   },
   "plugins": [
     {
-      "name": "claude-bughunter",
+      "name": "bughunter",
       "source": "./",
       "description": "85-skill bug-hunting & external red-team bundle — 58 hunt-* web/vuln-class + framework skills, enterprise platform attack chains (M365/Entra, Okta, SharePoint, vCenter, SSL-VPN, APK/iOS), recon/OSINT, reporting & validation gates, Burp MCP integration. Skills auto-load by topic; 16 slash commands.",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "author": {
         "name": "Sachin Sharma",
         "url": "https://github.com/elementalsouls"
       },
-      "homepage": "https://elementalsouls.github.io/Claude-BugHunter",
+      "homepage": "https://github.com/gphcod/BugHunter",
       "category": "security",
       "tags": [
         "security",

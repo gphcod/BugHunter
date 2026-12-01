@@ -1,6 +1,6 @@
-# Claude-BugHunter — Usage Guide
+# BugHunter — Usage Guide
 
-A practical guide to using the 85-skill Claude-BugHunter bundle for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers what's in the bundle, how it composes, and how to use it on a real engagement from intake through paid bounty (or final client deliverable).
+A practical guide to using the 85-skill BugHunter bundle for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers what's in the bundle, how it composes, and how to use it on a real engagement from intake through paid bounty (or final client deliverable).
 
 > Built and validated through authorized red-team and bug-bounty engagements — exposed four bug-bounty capability gaps and five additional gaps around platform attack chains, mid-engagement IR detection, and client-facing reporting. The final stack documented here addresses both modes.
 
@@ -42,8 +42,8 @@ Open your terminal. Copy-paste the block for your platform:
 # macOS / Linux
 # 1. Get the bundle
 mkdir -p ~/security-research && cd ~/security-research
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 
 # 2. Install (copies 85 skills + 16 commands into Claude Code)
 bash scripts/install.sh
@@ -60,8 +60,8 @@ hunt
 # 1. Get the bundle
 New-Item -ItemType Directory -Force -Path "$HOME\security-research"
 cd "$HOME\security-research"
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 
 # 2. Install (copies 85 skills + 16 commands into Claude Code)
 pwsh ./scripts/install.ps1
@@ -129,7 +129,7 @@ For example, when you find Juice Shop's `/api/users` endpoint with an `id` param
 
 ### Where to ask for help
 
-- The bundle author: [GitHub Issues](https://github.com/elementalsouls/Claude-BugHunter/issues)
+- The upstream bundle author: [GitHub Issues](https://github.com/elementalsouls/Claude-BugHunter/issues)
 - HackerOne's bug-bounty Hacker Slack
 - Bugcrowd's Discord
 - Reddit r/bugbounty (read first, search second, ask last)
@@ -294,7 +294,7 @@ Required for external red-team work where targets are full enterprise estates ra
 Start with an ordinary code review for a local pull request. If a checkout,
 worktree removal, overwrite, or migration could destroy user data, request a
 second pass from the checkout with `/diff --source main HEAD`. For a plugin
-install, use `/claude-bughunter:diff --source main HEAD`. The reviewer traces the first
+install, use `/bughunter:diff --source main HEAD`. The reviewer traces the first
 write or deletion and checks which contents survive in a disposable example.
 [Command details](commands/diff.md#local-source-review)
 

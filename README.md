@@ -1,6 +1,6 @@
-![claude-bughunter banner](assets/banner-v2.svg)
+![BugHunter banner](assets/banner-v2.svg)
 
-# claude-bughunter
+# BugHunter
 
 > A self-contained Claude skill bundle for bug hunting and external red-team work · **85 skills** · 16 slash commands · **681 disclosed-report patterns** (608 now individually cited & auditable) across 24 core vulnerability classes · enterprise identity + infrastructure attack matrices · engagement-folder scaffolding · Burp MCP integration · battle-tested across authorized red-team and bug-hunting engagements, plus public training platforms (DVWA, OWASP Juice Shop, Hacker101, testphp.vulnweb.com).
 
@@ -29,7 +29,7 @@ Built by **[Sachin Sharma](https://www.linkedin.com/in/sachinsharma8080/)** — 
 
 ## What is this?
 
-`claude-bughunter` is a drop-in skill bundle for the [Claude Code skills system](https://docs.claude.com/en/docs/claude-code/skills). Install once and Claude Code stops being a chatbot and starts behaving like a senior bug-hunting researcher or red-team operator: it knows the techniques, the chain templates, the VRT mappings, the platform CVE chains, and the hygiene — and it stays in scope.
+`BugHunter` is a drop-in skill bundle for the [Claude Code skills system](https://docs.claude.com/en/docs/claude-code/skills). Install once and Claude Code stops being a chatbot and starts behaving like a senior bug-hunting researcher or red-team operator: it knows the techniques, the chain templates, the VRT mappings, the platform CVE chains, and the hygiene — and it stays in scope.
 
 Four layers stack:
 
@@ -47,19 +47,19 @@ All triggered automatically by topic — describe what you're testing in plain E
 **Option A — install as a Claude Code plugin (recommended).** From inside Claude Code:
 
 ```text
-/plugin marketplace add elementalsouls/Claude-BugHunter
-/plugin install claude-bughunter@elementalsouls
+/plugin marketplace add gphcod/BugHunter
+/plugin install bughunter@gphcod
 ```
 
-All 85 skills + 16 commands load namespaced under `claude-bughunter:` and update when you bump the plugin version — no files copied into `~/.claude/`.
+All 85 skills + 16 commands load namespaced under `bughunter:` and update when you bump the plugin version — no files copied into `~/.claude/`.
 
 **A HackerOne account is optional.** The install asks for a HackerOne API username and token. They only let the HackerOne MCP read your private programs and your own reports; leave both blank if you don't need that. Every skill, command and the MCP's public tools (duplicate search, program scope) work without them.
 
 **Option B — copy install (no plugin system / pin to a clone):**
 
 ```bash
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 ```
 
 ```bash
@@ -76,11 +76,11 @@ Both copy the skills + commands into `~/.claude/` (macOS/Linux) or `%USERPROFILE
 
 | Path | 85 skills + 16 slash commands | `cbh` CLI | `hunt` scaffolder |
 |---|---|---|---|
-| **A — plugin** | ✅ namespaced under `claude-bughunter:` | ➕ separate `pipx install` | ❌ clone-only |
+| **A — plugin** | ✅ namespaced under `bughunter:` | ➕ separate `pipx install` | ❌ clone-only |
 | **B — copy install** | ✅ copied into `~/.claude/` | ✅ from the clone | ✅ from the clone |
 
 The plugin is the fastest path to the skills + slash commands. The terminal-native
-`cbh` runner installs standalone — `pipx install claude-bughunter` (or `pipx install git+https://github.com/elementalsouls/Claude-BugHunter` for the tip of main)
+`cbh` runner installs standalone — `pipx install claude-bughunter` (or `pipx install git+https://github.com/gphcod/BugHunter` for the tip of main)
 — so plugin users can add it without a full clone (see [`cbh` CLI](docs/cbh-cli.md)).
 The `hunt` engagement scaffolder ships with the clone (Option B).
 
@@ -132,13 +132,13 @@ pwsh ./scripts/install.ps1 -All -BurpMcp
 
 ---
 
-## Star History
+## Upstream star history
 
 <a href="https://github.com/elementalsouls/Claude-BugHunter/stargazers">
  <picture>
    <source media="(prefers-color-scheme: dark)" srcset="assets/star-history-dark.svg" />
    <source media="(prefers-color-scheme: light)" srcset="assets/star-history-light.svg" />
-   <img alt="Star history chart for Claude-BugHunter" src="assets/star-history-light.svg" width="840" />
+   <img alt="Star history of the upstream project" src="assets/star-history-light.svg" width="840" />
  </picture>
 </a>
 

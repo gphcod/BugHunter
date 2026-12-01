@@ -9,7 +9,7 @@ permalink: /
 <!-- The landing page is rendered by docs/_layouts/home.html (bespoke hero).
      The content below is a no-JS / crawler fallback only. -->
 
-# claude-bughunter
+# BugHunter
 {: .fs-9 }
 
 A drop-in [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills)
@@ -20,7 +20,7 @@ platform CVE chains, and the hygiene, and it stays in scope.
 
 [Get started](#quickstart){: .btn .btn-primary .mr-2 }
 [Browse the skill catalog](./skills.html){: .btn }
-[View on GitHub](https://github.com/elementalsouls/Claude-BugHunter){: .btn }
+[View on GitHub](https://github.com/gphcod/BugHunter){: .btn }
 
 ---
 
@@ -40,15 +40,15 @@ platform CVE chains, and the hygiene, and it stays in scope.
 
 ```bash
 # macOS / Linux — clone and install into ~/.claude/
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 bash scripts/install.sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 pwsh ./scripts/install.ps1
 ```
 
@@ -60,15 +60,15 @@ the relevant skill loads automatically:
   rank the attack surface.
 ```
 
-See the full [Installation guide](https://github.com/elementalsouls/Claude-BugHunter/blob/main/INSTALL.md)
-and [Usage guide](https://github.com/elementalsouls/Claude-BugHunter/blob/main/USAGE.md).
+See the full [Installation guide](https://github.com/gphcod/BugHunter/blob/main/INSTALL.md)
+and [Usage guide](https://github.com/gphcod/BugHunter/blob/main/USAGE.md).
 
 ## Stay in scope
 
 This bundle is for assets you **own** or are **authorized to assess** (in-scope
 bug-bounty programs, signed-RoE pentests, CTFs, your own lab). It ships
 validation gates that auto-trigger on ambiguity. See the
-[Security policy](https://github.com/elementalsouls/Claude-BugHunter/blob/main/SECURITY.md).
+[Security policy](https://github.com/gphcod/BugHunter/blob/main/SECURITY.md).
 
 ---
 

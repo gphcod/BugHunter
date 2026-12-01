@@ -1,7 +1,7 @@
 ---
 title: Multi-harness install
 nav_order: 3
-description: Run the Claude-BugHunter skills on OpenCode, Codex, Hermes Agent, and Google AntiGravity — not just Claude Code.
+description: Run the BugHunter skills on OpenCode, Codex, Hermes Agent, and Google AntiGravity — not just Claude Code.
 ---
 
 # Multi-harness install
@@ -28,15 +28,15 @@ One command installs the skills to every harness's path (copy install; existing 
 
 ```bash
 # macOS / Linux
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 bash scripts/install.sh --all          # Claude + ~/.agents/skills (Codex/OpenCode) + ~/.hermes/skills + ~/.gemini/config/skills
 ```
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 pwsh ./scripts/install.ps1 -All         # Claude + ~/.agents/skills (Codex/OpenCode) + ~/.hermes/skills + ~/.gemini/config/skills
 ```
 
@@ -122,7 +122,7 @@ The in-repo HackerOne MCP (`mcp/hackerone/server.py`, stdlib-only stdio) also tr
 bash scripts/install.sh --all --burp-mcp --hackerone-mcp
 ```
 
-Or manually (replace `/path/to/Claude-BugHunter` with your clone):
+Or manually (replace `/path/to/BugHunter` with your clone):
 
 **OpenCode** — `~/.config/opencode/opencode.json`
 ```json
@@ -130,7 +130,7 @@ Or manually (replace `/path/to/Claude-BugHunter` with your clone):
   "mcp": {
     "hackerone": {
       "type": "local",
-      "command": ["python3", "/path/to/Claude-BugHunter/mcp/hackerone/server.py"],
+      "command": ["python3", "/path/to/BugHunter/mcp/hackerone/server.py"],
       "enabled": true
     }
   }
@@ -141,7 +141,7 @@ Or manually (replace `/path/to/Claude-BugHunter` with your clone):
 ```toml
 [mcp_servers.hackerone]
 command = "python3"
-args = ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
+args = ["/path/to/BugHunter/mcp/hackerone/server.py"]
 ```
 
 **Google AntiGravity** — `~/.gemini/config/mcp_config.json`
@@ -150,7 +150,7 @@ args = ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
   "mcpServers": {
     "hackerone": {
       "command": "python3",
-      "args": ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
+      "args": ["/path/to/BugHunter/mcp/hackerone/server.py"]
     }
   }
 }

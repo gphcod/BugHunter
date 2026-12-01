@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "claude-bughunter"
 version = "2.1.0"
-description = "cbh — terminal-native recon/classify/triage/report runner for the Claude-BugHunter skill bundle"
+description = "cbh — terminal-native recon/classify/triage/report runner for the BugHunter skill bundle"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -18,8 +18,8 @@ dependencies = []
 http = ["requests"]
 
 [project.urls]
-Homepage = "https://github.com/elementalsouls/Claude-BugHunter"
-Documentation = "https://github.com/elementalsouls/Claude-BugHunter/blob/main/docs/cbh-cli.md"
+Homepage = "https://github.com/gphcod/BugHunter"
+Documentation = "https://github.com/gphcod/BugHunter/blob/main/docs/cbh-cli.md"
 
 [project.scripts]
 cbh = "cbh.cli:main"

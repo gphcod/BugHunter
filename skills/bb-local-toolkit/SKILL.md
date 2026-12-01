@@ -1532,17 +1532,17 @@ When payout is being downgraded, use these counters:
 
 # INSTALLATION (Claude Code Skill)
 
-This skill ships inside the Claude-BugHunter bundle — install the bundle, don't
+This skill ships inside the BugHunter bundle — install the bundle, don't
 fetch this file on its own:
 
 ```bash
 # Plugin (recommended)
-/plugin marketplace add elementalsouls/Claude-BugHunter
-/plugin install claude-bughunter@elementalsouls
+/plugin marketplace add gphcod/BugHunter
+/plugin install bughunter@gphcod
 
 # or clone + run the installer
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter && bash scripts/install.sh
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter && bash scripts/install.sh
 ```
 
 Then this skill loads automatically when you ask about bug bounty, recon, or vulnerability hunting.

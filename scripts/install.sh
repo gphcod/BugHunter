@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# install.sh — Install Claude-BugHunter bundle (multi-harness)
+# install.sh — Install BugHunter bundle (multi-harness)
 #
 # DEFAULT (no flags): installs into ~/.claude/ for Claude Code —
 #   - skills/*        → ~/.claude/skills/
@@ -198,7 +198,7 @@ install_skills() {
   echo ""
 }
 
-echo "Installing Claude-BugHunter bundle from $REPO_DIR"
+echo "Installing BugHunter bundle from $REPO_DIR"
 if [ "$DO_AGENTS" = "1" ] || [ "$DO_HERMES" = "1" ] || [ "$DO_ANTIGRAVITY" = "1" ]; then echo "(multi-harness mode)"; fi
 echo ""
 

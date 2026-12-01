@@ -2,7 +2,7 @@
 # =====================================================================
 # install-community-skills.sh — OPTIONAL: refresh vendored skills from upstream
 #
-# Claude-BugHunter ships a frozen snapshot of shuvonsec's skills and
+# BugHunter ships a frozen snapshot of shuvonsec's skills and
 # commands inside skills/ and commands/. The default install path is
 # install.sh — running this script is NOT required for first-time setup.
 #

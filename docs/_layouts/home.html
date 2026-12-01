@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>claude-bughunter — senior bug-hunting & red-team operator for Claude Code</title>
+<title>BugHunter — senior bug-hunting & red-team operator for Claude Code</title>
 <meta name="description" content="A Claude Code skill bundle that turns Claude into a senior bug-hunting researcher and external red-team operator. 85 skills, 681 disclosed-report patterns, enterprise attack matrices, Burp MCP, deterministic scope + corroboration gates.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,7 +60,6 @@ body{
 .title{font-family:var(--sans);font-weight:900;letter-spacing:-.03em;line-height:.92;
   font-size:clamp(50px,9.5vw,128px);margin:0}
 .title .a{color:var(--ink)}
-.title .slash{color:var(--faint);font-weight:400}
 .title .b{color:var(--red);text-shadow:0 0 44px rgba(255,45,75,.55)}
 .lede{max-width:650px;margin:28px 0 0;font-size:clamp(17px,2.1vw,21px);color:#c3c3d6;font-weight:400}
 .lede b{color:var(--ink);font-weight:600}
@@ -184,10 +183,10 @@ footer .right{margin-left:auto;display:flex;gap:18px}
 
 <!-- status bar -->
 <div class="status"><div class="wrap">
-  <span class="dot"></span><b>CLAUDE-BUGHUNTER</b><span class="sp">/</span>MAIN<span class="sp">/</span>CROSS-HARNESS AGENT SKILLS
+  <span class="dot"></span><b>BUGHUNTER</b><span class="sp">/</span>MAIN<span class="sp">/</span>CROSS-HARNESS AGENT SKILLS
   <span class="right">
     <a href="./skills.html">skills</a><a href="./architecture.html">architecture</a>
-    <a href="https://github.com/elementalsouls/Claude-BugHunter" target="_blank" rel="noopener">github ↗</a>
+    <a href="https://github.com/gphcod/BugHunter" target="_blank" rel="noopener">github ↗</a>
   </span>
 </div></div>
 
@@ -203,14 +202,14 @@ footer .right{margin-left:auto;display:flex;gap:18px}
     <path d="M150 108v76M150 128l-14-10M150 128l14-10M150 150h-26M150 150h26M150 170l-14 10M150 170l14 10" stroke="#ff2d4b" stroke-width="1.3"/>
   </svg>
   <div class="kicker">bug-hunting arsenal · red-team pipeline</div>
-  <h1 class="title"><span class="a">claude</span> <span class="slash">/</span> <span class="b">bughunter</span></h1>
+  <h1 class="title"><span class="a">Bug</span><span class="b">Hunter</span></h1>
   <p class="lede">A drop-in <b>Claude Code skill bundle</b> that makes Claude operate like a senior
     bug-hunting researcher and external red-team operator — it knows the techniques, the chain
     templates, the VRT mappings, the platform CVE chains, and the hygiene, <b>and it stays in scope.</b></p>
   <div class="cta">
     <a class="btn primary" href="#quickstart">Get started <span class="arr">→</span></a>
     <a class="btn" href="./skills.html">Browse 85 skills</a>
-    <a class="btn" href="https://github.com/elementalsouls/Claude-BugHunter" target="_blank" rel="noopener">★ Star on GitHub</a>
+    <a class="btn" href="https://github.com/gphcod/BugHunter" target="_blank" rel="noopener">★ Star on GitHub</a>
   </div>
 </div></header>
 
@@ -287,17 +286,17 @@ footer .right{margin-left:auto;display:flex;gap:18px}
   </div>
   <div class="panel ph"><button class="copy">copy</button>
     <pre data-p="nix"><span class="cm"># clone and install into ~/.claude/</span>
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 bash scripts/install.sh</pre>
     <pre data-p="win" hidden><span class="cm"># Windows (PowerShell)</span>
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/gphcod/BugHunter.git
+cd BugHunter
 pwsh ./scripts/install.ps1</pre>
   </div>
   <p class="sub" style="margin-top:24px">Also installs as a plugin marketplace, and ports to OpenCode, Codex CLI, Hermes & AntiGravity.
-    Full <a href="https://github.com/elementalsouls/Claude-BugHunter/blob/main/INSTALL.md" style="color:var(--cyan)">install</a>
-    and <a href="https://github.com/elementalsouls/Claude-BugHunter/blob/main/USAGE.md" style="color:var(--cyan)">usage</a> guides.</p>
+    Full <a href="https://github.com/gphcod/BugHunter/blob/main/INSTALL.md" style="color:var(--cyan)">install</a>
+    and <a href="https://github.com/gphcod/BugHunter/blob/main/USAGE.md" style="color:var(--cyan)">usage</a> guides.</p>
 </div></section>
 
 <!-- scope gate -->
@@ -308,7 +307,7 @@ pwsh ./scripts/install.ps1</pre>
     <p>This bundle is for assets you <b style="color:var(--ink)">own</b> or are <b style="color:var(--ink)">authorized to assess</b> —
       in-scope bug-bounty programs, signed-RoE pentests, CTFs, your own lab. It ships validation gates that
       auto-trigger on ambiguity and a deterministic scope allowlist that denies out-of-scope hosts in code.
-      See the <a href="https://github.com/elementalsouls/Claude-BugHunter/blob/main/SECURITY.md">security policy</a>.</p></div>
+      See the <a href="https://github.com/gphcod/BugHunter/blob/main/SECURITY.md">security policy</a>.</p></div>
   </div>
 </div></section>
 
@@ -323,11 +322,11 @@ pwsh ./scripts/install.ps1</pre>
 </div></section>
 
 <footer><div class="wrap">
-  <span>claude-bughunter · MIT</span>
+  <span>BugHunter · MIT</span>
   <span class="sp" style="color:var(--faint)">built by <a href="https://www.linkedin.com/in/sachinsharma8080/" target="_blank" rel="noopener">Sachin Sharma</a> — bug hunting &amp; GenAI security research</span>
   <span class="right">
     <a href="./skills.html">skills</a><a href="./architecture.html">architecture</a>
-    <a href="https://github.com/elementalsouls/Claude-BugHunter" target="_blank" rel="noopener">github ↗</a>
+    <a href="https://github.com/gphcod/BugHunter" target="_blank" rel="noopener">github ↗</a>
   </span>
 </div></footer>
 
