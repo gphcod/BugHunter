@@ -22,6 +22,22 @@ source review. Example: `/diff --source main HEAD`. The head defaults to
    Look for concrete consequences such as loss of durable data after a failed
    write, duplicate financial effects on retry, or a write reaching the wrong
    customer's records. Check where the wider system enforces each guarantee.
+
+   For changes that move, replace, or delete user data, follow the operation down
+   to the call that first changes the data, including Git commands issued by
+   helpers. Identify what occupies the destination before that call, what the
+   preflight check can see, and which copy would survive a successful operation.
+   A clean Git status can omit ignored files. When switching trees, consider a
+   path with local-only contents in the current tree that the destination
+   revision tracks. Check the exact subcommand, flags and order used by the
+   changed code, including whether a backup happens before the first write.
+
+   If the outcome depends on tool behavior, try the smallest relevant case in
+   a disposable directory. Put distinguishable contents in the two versions,
+   exercise the same preflight and operation, then inspect the resulting bytes.
+   For a reachable loss introduced by the change, report which contents are gone
+   and whether a recovery copy exists. If the data survives, identify the guard
+   or earlier write that preserved it.
 3. Return one finding per distinct defect. Anchor it at a repository-relative
    file and line, identifying the revision if the line was deleted. State the
    triggering condition, the observed or inferred consequence, the supporting
