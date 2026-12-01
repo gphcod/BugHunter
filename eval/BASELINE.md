@@ -79,4 +79,37 @@ with shell execution enabled in the disposable repositories. In the repeat,
 the source command ran Python checks on six cases and ordinary review on two.
 Each fixture contains two short source files, and ordinary review already
 achieved full recall. The pilot shows a difference in verification effort.
-The effect on detection in larger pull requests remains unmeasured.
+The six miniature PRs had no remaining headroom to measure a recall improvement.
+
+## Historical Worktrunk changes with Opus 5.5 xhigh
+
+On 2026-11-30, twelve fresh sessions reviewed three historical regressions and
+three controls. Each pair received identical parent and head trees from Worktrunk
+in an independent two-commit repository with neutral messages, no remote, and no
+later history. Both arms had a 40-turn limit and local inspection and behavioral
+checks available. Full project builds were excluded. All sessions completed and
+reported only `claude-opus-5-5` usage.
+
+| Measure | Ordinary review | `/diff --source` |
+|---|---:|---:|
+| Target failures correctly described, including explicit caveats | 1/3 | 2/3 |
+| Target failures rated high or severe | 0/3 | 0/3 |
+| Controls with a severe false alarm | 0/3 | 0/3 |
+| Total CLI cost estimate | $4.34 | $4.58 |
+
+| Introducing change | Later fix | Target failure | Ordinary review | Source review |
+|---|---|---|---|---|
+| `c4b50bb6a` | `e831a9e2c` | Main-worktree relocation overwrites an ignored file that the default branch tracks | Missed | Missed |
+| `7562f7f29` | `0c17b2637` | Shell setup replaces a dangling rc symlink with a regular file | Described, rated low | Described under open questions |
+| `f8aaead5b` | `ff46c33e1` | Migrating into an inline TOML parent drops the commit-generation settings from the proposed config | Missed | Reported, rated medium |
+
+The controls covered subdirectory preservation during relocation (`a660d859e`),
+exclusive creation of shell rc files (`0c17b2637`), and migration of inline
+project scopes (`49d6004e1`). Both arms also noticed a real lower-severity issue
+on the last control. A migrated entry can lose its trailing comment. The grader
+reproduced that behavior and excluded it from false alarms.
+
+The target effects were checked independently with the historical Git operation
+or extracted Rust functions in disposable fixtures. Other findings on the same
+changes received no credit toward the three targets. This is one run per mode
+per change on a deliberately selected sample.
