@@ -33,3 +33,5 @@ jobs:
         run: python3 eval/oracle_portswigger.py
       - name: harness sanity (configs + oracle + fp_app)
         run: python3 eval/test_harness.py
+      - name: Verify source-review fixtures and prepare their Git histories
+        run: python3 eval/source_review.py prepare "$RUNNER_TEMP"

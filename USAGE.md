@@ -291,6 +291,10 @@ Required for external red-team work where targets are full enterprise estates ra
 
 ## 4. Decision tree — which skill for which task
 
+For a local pull request, use `/diff --source main HEAD` from the checkout.
+The reviewer follows changed code into its callers and storage layer and reports
+severe regressions with file references and a proposed regression test. [Command details](commands/diff.md#local-source-review)
+
 | Task / question | Skill(s) |
 |---|---|
 | "I want to start a new engagement on `target.com`" | Run `hunt target` (shell command). Read the generated CLAUDE.md. |

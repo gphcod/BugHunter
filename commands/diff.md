@@ -1,11 +1,39 @@
 ---
 name: diff
-description: "Regression diff — what changed on a target since the last recon snapshot (new hosts, new ranked endpoints, tech drift, status-code flips, new secrets). Deterministic backing is `cbh diff <target>` (engine/diff.py, pure JSON-diff, unit-tested); LLM layer triages the result and routes to the right hunt-* skills. Usage: /diff target.com [--no-save]"
+description: "Review a local Git change for severe regressions with /diff --source <base> [head], or compare recon snapshots with /diff target.com [--no-save]."
 ---
 
 # /diff
 
-Show what changed on a target since the last recon snapshot, and where to hunt next.
+## Local source review
+
+When the first argument is `--source`, use this workflow and finish with the
+source review. Example: `/diff --source main HEAD`. The head defaults to
+`HEAD`. Both arguments refer to commits in the current local repository.
+
+1. Pass each revision as a literal argument to `git rev-parse --verify --end-of-options`
+   with the `^{commit}` suffix. Use the returned commit IDs in subsequent commands.
+   Compute their merge base and inspect the patch from that commit to the resolved
+   head with `git diff --no-ext-diff --no-textconv <merge-base> <head> --`.
+   Report an unresolved ref, missing common ancestor, or empty diff directly.
+2. Start from changed behavior. Trace calls into unchanged helpers, database
+   constraints, and callers in the **head revision** (`git show <head>:<path>`).
+   Compare against the merge base to establish what the change introduced.
+   Look for concrete consequences such as loss of durable data after a failed
+   write, duplicate financial effects on retry, or a write reaching the wrong
+   customer's records. Check where the wider system enforces each guarantee.
+3. Return one finding per distinct defect. Anchor it at a repository-relative
+   file and line, identifying the revision if the line was deleted. State the
+   triggering condition, the observed or inferred consequence, the supporting
+   code, and an ordinary local regression assertion. Label tests as proposed or
+   run and give the actual result for any test run.
+4. List unresolved questions separately, naming the missing evidence. When the
+   review produces no supported severe finding, say so and summarize coverage.
+   Keep this mode local and read-only.
+
+## Recon snapshots
+
+With a target argument, show what changed since its last recon snapshot.
 
 ## What This Does
 
