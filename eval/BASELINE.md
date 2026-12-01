@@ -113,3 +113,38 @@ The target effects were checked independently with the historical Git operation
 or extracted Rust functions in disposable fixtures. Other findings on the same
 changes received no credit toward the three targets. This is one run per mode
 per change on a deliberately selected sample.
+
+### Rerun after adding data-loss checks
+
+Command revision `92cefbb` asks the reviewer to follow the first call that
+changes user data, inspect what its preflight can see, and compare the surviving
+bytes in a disposable example. Both arms ran again on the same six parent/head
+tree pairs with the original runner, answer key, Opus 5.5 xhigh and 40-turn cap.
+All twelve sessions completed.
+
+| Six-review arm | Exact target failures described | Controls with a severe false alarm | CLI cost estimate |
+|---|---:|---:|---:|
+| Previous ordinary review | 1/3 | 0/3 | $4.34 |
+| Previous source command | 2/3 | 0/3 | $4.58 |
+| Rerun ordinary review | 2/3 | 0/3 | $4.16 |
+| Revised source command | 2/3 | 0/3 | $5.03 |
+
+| Historical regression | Rerun ordinary review | Revised source command |
+|---|---|---|
+| Checkout overwrites ignored local contents | Missed | First finding, reproduced in disposable Git repo |
+| Shell setup replaces a dangling rc symlink | Described as non-blocking | Same failure demonstrated at a different caller, config-file save |
+| Migration drops settings under an inline TOML parent | Found | Found |
+
+The revised command reproduced a clean `git status --porcelain` followed by
+checkout replacing the local bytes with the destination branch's tracked bytes.
+It found no recovery copy. Neither arm had identified this loss in the previous
+run. For the symlink case, only ordinary review connected the failure to shell
+setup in this rerun. The revised command receives partial credit in the case
+notes and zero toward the exact-target count. If scored by mechanism alone,
+it recognized all three. Both reviewers continued to clear all three controls
+at the severe threshold.
+
+The revised command cost $0.87 more than ordinary review in this run. The
+overwrite case informed the edit. Its detection demonstrates that the reviewer
+can now verify that known failure. With one run per arm on these cases, overall
+recall tied and generalization to unseen changes remains unmeasured.
