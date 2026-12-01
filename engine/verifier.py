@@ -77,16 +77,6 @@ def _redact(text):
     return _EMAIL_RE.sub("[REDACTED-EMAIL]", text)
 
 
-def redact_excerpt(text):
-    """Redact credentials from saved response excerpts before external review."""
-    # Excerpts may contain raw HTTP lines or serialized header dictionaries.
-    header = r'(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)'
-    text = re.sub(r'(?im)(^|\\[rn]|[\s{,])(["\']?' + header + r'["\']?[ \t]*[:=])[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*',
-                  r'\1\2 [REDACTED]', text)
-    text = re.sub(r"(?i)\b(bearer|basic) [A-Za-z0-9._~+/=-]+", r"\1 [REDACTED]", text)
-    return _redact(text)
-
-
 def _redact_headers(headers):
     out = {}
     for k, v in (headers or {}).items():
@@ -113,6 +103,16 @@ def parse_get(request_str, base_url=None):
     return None  # relative path with no base → not reconstructable
 
 
+def valid_http_status(status):
+    return isinstance(status, int) and 100 <= status <= 599
+
+
+def has_captured_response(exchange):
+    # Older states can say replayed=True even when the transport returned status zero.
+    return (isinstance(exchange, dict) and exchange.get("replayed") is True
+            and valid_http_status(exchange.get("status")))
+
+
 def capture_exchange(finding, fetch_once, scope, max_body=MAX_BODY):
     """Replay the finding's request once (read-only GET) and store the real,
     redacted, truncated exchange. Mutates and returns `finding`. Never promotes."""
@@ -128,6 +128,9 @@ def capture_exchange(finding, fetch_once, scope, max_body=MAX_BODY):
         return finding
 
     status, headers, location, body = fetch_once(url)   # transport issues a GET only
+    if not valid_http_status(status):
+        finding["exchange"] = {"replayed": False, "skipped": "no-http-response", "status": status}
+        return finding
     body = body or ""
     excerpt = _redact(body)[:max_body]
     finding["exchange"] = {
@@ -163,7 +166,7 @@ def corroborate(finding):
 
     if vc not in COVERED:
         return tag("n/a", "class not fact-checkable")
-    if not ex.get("replayed"):
+    if not has_captured_response(ex):
         return tag("n/a", ex.get("skipped", "no idempotent-GET replay"))
 
     body = ex.get("body_excerpt", "") or ""

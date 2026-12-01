@@ -341,6 +341,14 @@ versioning is loosely [SemVer](https://semver.org/) at the bundle level.
 - `scripts/lint_skills.py` hardened: adds a YAML-safety check (catches unquoted-value-with-`: `, the
   `hunt-ntlm-info` bug class) and notes Codex's 1024 limit in the over-length message.
 
+## [2.4.1] - 2026-11-30
+
+### Fixed
+
+- Gemini static reviews send only the finding category and HTTP status.
+- Captures without an HTTP response stay inconclusive, including legacy captures with status zero.
+- Advisory lookups report unknown CISA KEV membership when the catalog is unavailable.
+
 ## [2.1] - 2026-06-05
 
 ### Added

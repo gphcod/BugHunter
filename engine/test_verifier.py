@@ -63,6 +63,14 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(ex["response_headers"].get("Set-Cookie"), "[REDACTED]")
         self.assertEqual(ex["response_headers"].get("X-Trace-Id"), "keepme")
 
+    def test_transport_failure_has_no_http_exchange(self):
+        f = {"url": "http://target.test/", "request": "GET /", "vuln_class": "lfi"}
+        verifier.capture_exchange(f, _Fetch({}), _Scope())
+        self.assertEqual(f["exchange"], {"status": 0, "replayed": False, "skipped": "no-http-response"})
+        for replayed in (False, True):  # old states used True for transport failures
+            f["exchange"]["replayed"] = replayed
+            self.assertEqual(verifier.corroborate(f)["corroboration"], "n/a")
+
     def test_capture_refuses_out_of_scope_no_packet(self):
         fetch = _Fetch({})
         f = {"vuln_class": "lfi", "url": "http://evil.test/f",

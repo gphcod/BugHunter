@@ -114,33 +114,65 @@ class GeminiApiProviderTests(unittest.TestCase):
                 mock=False, provider="claude",
                 validator_provider="gemini-api", validator_model="gemini-2.5-pro",
             )
-            calls = []
-
-            def fake_run(task, **kwargs):
-                calls.append((task, kwargs))
-                return {"result": '{"real": false, "severity": "low", "reason": "banner only"}', "error": None}
-
-            cand = {"param": "id", "vuln_class": "idor",
-                    "severity": "high", "request": "Authorization: Bearer private_request",
+            cand = {"param": "private_param", "vuln_class": "idor",
+                    "request": "Authorization: Bearer private_request",
                     "url": "https://example.com/?token=private_url",
                     "evidence": "private_note", "proof_note": "private_note"}
             with patch.object(engine.A, "run_agent") as dispatch:
                 self.assertTrue(eng._validate_agent(cand)["errored"])
+                for status in (0, None, False, "200", 99, 600):
+                    cand["exchange"] = {"replayed": True, "status": status}
+                    self.assertTrue(eng._validate_agent(cand)["errored"])
                 dispatch.assert_not_called()
-            cand["exchange"] = {"replayed": True, "status": 200,
-                                "body_excerpt": "Observed record\nAuthorization: Bearer private_token\r\nCookie: private_cookie",
-                                "response_headers": {"Set-Cookie": "private_header"}}
-            with patch.object(engine.A, "run_agent", side_effect=fake_run):
-                verdict = eng._validate_agent(cand)
-            self.assertFalse(verdict["real"])
-            self.assertEqual(calls[0][1]["provider"], "gemini-api")
-            self.assertEqual(calls[0][1]["model"], "gemini-2.5-pro")
-            self.assertFalse(calls[0][1]["require_shell"])
-            task = calls[0][0]
-            self.assertIn("Observed record", task)
-            self.assertNotIn("private_", task)
-            self.assertIn("REDACTED", task)
-            self.assertEqual(calls[0][1]["max_turns"], 1)
+            cand["exchange"] = {
+                "replayed": True, "status": 200,
+                "body_excerpt": '{"api_key": "private_key", "password": "first private_word"}',
+                "response_headers": {"Set-Cookie": "private_header"}, "final_url": "private_final_url",
+            }
+            reply = {"candidates": [{"content": {"parts": [
+                {"text": '{"real": false, "reason": "Insufficient evidence"}'}]}}]}
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "fixture"}), \
+                 patch.object(agent.urllib.request, "urlopen", return_value=_FakeHTTPResponse(reply)) as send:
+                for category, expected in (("idor", "idor"), ("private_category", "unknown")):
+                    cand["vuln_class"] = category
+                    verdict = eng._validate_agent(cand)
+                    self.assertTrue(verdict["errored"])
+                    req = send.call_args.args[0]
+                    self.assertIn("/models/gemini-2.5-pro:", req.full_url)
+                    wire = req.data.decode()
+                    self.assertNotIn("private_", wire)
+                    self.assertNotIn("example.com", wire)
+                    task = json.loads(wire)["contents"][0]["parts"][0]["text"]
+                    self.assertEqual(agent.extract_json(task), {"category": expected, "status": 200})
+
+    def test_static_review_resume_preserves_pending_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scope = Path(tmp) / "scope.json"
+            scope.write_text(json.dumps({"name": "fixture", "in_scope": ["example.test"]}))
+
+            def resume():
+                return engine.Engine(str(scope), tmp, "fixture", 1, 1, 1, provider="claude",
+                                     validator_provider="gemini-api", validator_model="gemini-test")
+
+            runner = resume()
+            runner.eng.add_candidate({"url": "https://example.test/", "vuln_class": "idor",
+                                      "exchange": {"replayed": True, "status": 0}})
+            reply = {"result": '{"real": true, "reason": "Metadata only"}'}
+            with patch.object(engine.A, "run_agent", return_value=reply) as send:
+                runner.validate()
+                send.assert_not_called()
+                runner = resume()
+                self.assertEqual(runner.eng.state["rejected"], [])
+                candidate = runner.eng.state["candidates"][0]
+                candidate["exchange"] = {"replayed": True, "status": 403}
+                runner.eng.save()
+                runner.validate()
+                resume().validate()
+                send.assert_called_once()
+            saved = resume().eng.state
+            self.assertEqual(saved["confirmed"], [])
+            self.assertEqual(saved["rejected"], [])
+            self.assertEqual(saved["candidates"][0]["static_review"]["reason"], "Metadata only")
 
 
 if __name__ == "__main__":

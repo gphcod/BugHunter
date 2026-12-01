@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "BugHunter plugin marketplace.",
-    "version": "2.4.0"
+    "version": "2.4.1"
   },
   "plugins": [
     {
       "name": "bughunter",
       "source": "./",
       "description": "85-skill bug-hunting & external red-team bundle — 58 hunt-* web/vuln-class + framework skills, enterprise platform attack chains (M365/Entra, Okta, SharePoint, vCenter, SSL-VPN, APK/iOS), recon/OSINT, reporting & validation gates, Burp MCP integration. Skills auto-load by topic; 16 slash commands.",
-      "version": "2.4.0",
+      "version": "2.4.1",
       "author": {
         "name": "Sachin Sharma",
         "url": "https://github.com/elementalsouls"

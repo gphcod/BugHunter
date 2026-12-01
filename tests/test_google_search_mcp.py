@@ -52,7 +52,7 @@ class AdvisoryLookupTests(unittest.TestCase):
                 "date_added": "2025-03-25", "due_date": "2025-04-15", "known_ransomware": "Unknown",
             }
         }
-        with patch.object(srv, "_load_kev", return_value=fake_kev), \
+        with patch.object(srv, "_load_kev", return_value=srv._KevCatalog(fake_kev)), \
              patch.object(srv, "_http_json", return_value=fake_osv):
             res = srv.lookup_advisories({"ecosystem": "npm", "package": "next", "version": "14.2.3"})
         self.assertEqual(res["count"], 1)
@@ -60,6 +60,42 @@ class AdvisoryLookupTests(unittest.TestCase):
         self.assertTrue(adv["in_cisa_kev"])
         self.assertEqual(adv["affected"][0]["fixed_versions"], ["14.2.25"])
         self.assertIn("hypotheses ONLY", res["verification_note"])
+
+    def test_failed_catalog_is_unknown_for_each_publisher_then_recovers(self):
+        cve = "CVE-2026-12345"
+        publishers = [{"id": cve}, {"vulnerabilities": [{"cve": {"id": cve}}]},
+                      [{"cve_id": cve}]]
+        for failure in (srv.ToolError("offline"), {"error": "unavailable"},
+                        {"vulnerabilities": [{"cveID": None}]}):
+            with self.subTest(failure=failure), patch.dict(srv._KEV_CACHE, fetched_at=None, by_cve={}), \
+                 patch.object(srv, "_http_json", side_effect=[
+                     failure, *publishers, {"vulnerabilities": []}, *publishers, *publishers,
+                 ]) as fetch:
+                first = srv.lookup_advisories({"cve_id": cve})
+                self.assertEqual({a["source"] for a in first["advisories"]},
+                                 {"osv.dev", "nvd", "github-advisory"})
+                self.assertEqual([a["in_cisa_kev"] for a in first["advisories"]], [None] * 3)
+                self.assertIn("CISA KEV", first["warnings"][0])
+                for _ in range(2):
+                    result = srv.lookup_advisories({"cve_id": cve})
+                    self.assertEqual(result["warnings"], [])
+                    self.assertEqual([a["in_cisa_kev"] for a in result["advisories"]], [False] * 3)
+                self.assertEqual(sum(c.args[0] == srv.CISA_KEV_URL for c in fetch.call_args_list), 2)
+
+    def test_failed_refresh_preserves_cached_match_and_marks_miss_unknown(self):
+        cve = "CVE-2026-12345"
+        cached = {cve: {"vendor": "Example"}}
+        osv = {"vulns": [{"id": cve}, {"id": "CVE-2026-12346"}]}
+        with patch.dict(srv._KEV_CACHE, fetched_at=1, by_cve=cached), \
+             patch.object(srv.time, "monotonic", return_value=2 + srv._KEV_TTL_S), \
+             patch.object(srv, "_http_json", side_effect=[srv.ToolError("offline"), osv]):
+            result = srv.lookup_advisories({"package": "example", "ecosystem": "PyPI"})
+            self.assertEqual(srv._KEV_CACHE["fetched_at"], 1)
+        hit, miss = result["advisories"]
+        self.assertIs(hit["in_cisa_kev"], True)
+        self.assertEqual(hit["kev"], cached[cve])
+        self.assertIsNone(miss["in_cisa_kev"])
+        self.assertIn("stale", result["warnings"][0])
 
     def test_invalid_cve_rejected(self):
         with self.assertRaises(srv.ToolError):
@@ -70,7 +106,7 @@ class KeywordTests(unittest.TestCase):
     def test_unknown_terms_never_return_unrelated_feed(self):
         data = {"vulnerabilities": [{"cve": {"id": "CVE-2026-12345", "descriptions": [
             {"lang": "en", "value": "Example product failed to save a document"}]}}]}
-        with patch.object(srv, "_load_kev", return_value={}), patch.object(srv, "_http_json", return_value=data) as fetch:
+        with patch.object(srv, "_load_kev", return_value=srv._KevCatalog({})), patch.object(srv, "_http_json", return_value=data) as fetch:
             for query, count in [("unrelated fixture", 0), ("another fixture", 0), ("example product", 1)]:
                 result = srv.lookup_advisories({"query": query})
                 self.assertEqual(result["warnings"], [])
@@ -80,7 +116,7 @@ class KeywordTests(unittest.TestCase):
                 self.assertEqual(urllib.parse.parse_qs(url.query)["keywordSearch"], [query])
 
     def test_failed_publisher_is_distinct_from_no_matches(self):
-        with patch.object(srv, "_load_kev", return_value={}), patch.object(srv, "_http_json", side_effect=srv.ToolError("offline")):
+        with patch.object(srv, "_load_kev", return_value=srv._KevCatalog({})), patch.object(srv, "_http_json", side_effect=srv.ToolError("offline")):
             result = srv.lookup_advisories({"query": "example"})
         self.assertEqual(result["count"], 0)
         self.assertTrue(result["warnings"])

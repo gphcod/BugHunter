@@ -9,6 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from typing import NamedTuple, Optional
 
 PROTOCOL_VERSION = "2025-06-18"
 SUPPORTED_PROTOCOLS = {"2025-06-18", "2025-03-26", "2024-11-05"}
@@ -25,7 +26,7 @@ USER_AGENT = "BugHunter-MCP/1.0 (+https://github.com/gphcod/BugHunter)"
 
 _CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.I)
 _GHSA_RE = re.compile(r"^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$", re.I)
-_KEV_CACHE = {"fetched_at": 0.0, "by_cve": {}}
+_KEV_CACHE = {"fetched_at": None, "by_cve": {}}
 _KEV_TTL_S = 3600
 
 
@@ -62,19 +63,33 @@ def _http_json(url, method="GET", payload=None, headers=None, timeout=TIMEOUT):
         raise ToolError(f"Upstream request failed ({urllib.parse.urlparse(url).hostname}): {type(e).__name__}: {e}")
 
 
+class _KevCatalog(NamedTuple):
+    by_cve: dict
+    warning: Optional[str] = None
+
+    def fields_for(self, cve_ids):
+        for cve_id in cve_ids:
+            if cve_id in self.by_cve:
+                return {"in_cisa_kev": True, "kev": self.by_cve[cve_id]}
+        return {"in_cisa_kev": None if self.warning else False, "kev": None}
+
+
 def _load_kev():
-    now = time.time()
-    if _KEV_CACHE["by_cve"] and (now - _KEV_CACHE["fetched_at"]) < _KEV_TTL_S:
-        return _KEV_CACHE["by_cve"]
+    now = time.monotonic()
+    fetched_at = _KEV_CACHE["fetched_at"]
+    if fetched_at is not None and now - fetched_at < _KEV_TTL_S:
+        return _KevCatalog(_KEV_CACHE["by_cve"])
     try:
         data = _http_json(CISA_KEV_URL, timeout=TIMEOUT)
-    except ToolError:
-        return _KEV_CACHE["by_cve"]
-    by_cve = {}
-    for v in data.get("vulnerabilities") or []:
-        cid = (v.get("cveID") or "").upper()
-        if cid:
-            by_cve[cid] = {
+        entries = data.get("vulnerabilities") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            raise ToolError("missing vulnerabilities list")
+        by_cve = {}
+        for v in entries:
+            cid = v.get("cveID") if isinstance(v, dict) else None
+            if not isinstance(cid, str) or not _CVE_RE.fullmatch(cid):
+                raise ToolError("invalid catalog entry")
+            by_cve[cid.upper()] = {
                 "vendor": v.get("vendorProject"),
                 "product": v.get("product"),
                 "name": v.get("vulnerabilityName"),
@@ -82,13 +97,15 @@ def _load_kev():
                 "due_date": v.get("dueDate"),
                 "known_ransomware": v.get("knownRansomwareCampaignUse"),
             }
-    if by_cve:
-        _KEV_CACHE["fetched_at"] = now
-        _KEV_CACHE["by_cve"] = by_cve
-    return by_cve
+    except ToolError as exc:
+        detail = ("KEV membership is unknown" if fetched_at is None else
+                  "using a stale catalog for matches. Other KEV membership is unknown")
+        return _KevCatalog(_KEV_CACHE["by_cve"], f"CISA KEV unavailable ({exc}): {detail}")
+    _KEV_CACHE.update(fetched_at=now, by_cve=by_cve)
+    return _KevCatalog(by_cve)
 
 
-def _normalize_osv_vuln(v, kev_map):
+def _normalize_osv_vuln(v, catalog):
     vid = v.get("id") or ""
     aliases = list(v.get("aliases") or [])
     cve_ids = [a.upper() for a in [vid] + aliases if _CVE_RE.match(a)]
@@ -106,7 +123,6 @@ def _normalize_osv_vuln(v, kev_map):
             "fixed_versions": sorted(set(fixed))[:6],
         })
     refs = [r.get("url") for r in (v.get("references") or []) if isinstance(r, dict) and r.get("url")][:5]
-    kev = next((kev_map[c] for c in cve_ids if c in kev_map), None)
     return {
         "id": vid,
         "aliases": aliases[:6],
@@ -114,16 +130,14 @@ def _normalize_osv_vuln(v, kev_map):
         "published": v.get("published"),
         "modified": v.get("modified"),
         "affected": affected_ranges,
-        "in_cisa_kev": bool(kev),
-        "kev": kev,
+        **catalog.fields_for(cve_ids),
         "references": refs,
         "source": "osv.dev",
     }
 
 
-def _normalize_ghsa(a, kev_map):
+def _normalize_ghsa(a, catalog):
     cve_id = (a.get("cve_id") or "").upper()
-    kev = kev_map.get(cve_id) if cve_id else None
     vulns = []
     for v in (a.get("vulnerabilities") or [])[:5]:
         pkg = v.get("package") or {}
@@ -141,14 +155,13 @@ def _normalize_ghsa(a, kev_map):
         "summary": (a.get("summary") or "")[:300],
         "published": a.get("published_at"),
         "affected": vulns,
-        "in_cisa_kev": bool(kev),
-        "kev": kev,
+        **catalog.fields_for([cve_id]),
         "url": a.get("html_url"),
         "source": "github-advisory",
     }
 
 
-def _lookup_nvd(params, kev_map, limit):
+def _lookup_nvd(params, catalog, limit):
     headers = {}
     if os.environ.get("NVD_API_KEY"):
         headers["apiKey"] = os.environ["NVD_API_KEY"]
@@ -172,14 +185,12 @@ def _lookup_nvd(params, kev_map, limit):
                 cvss = (mlist[0].get("cvssData") or {}).get("baseScore")
                 break
         refs = [r.get("url") for r in (cve.get("references") or []) if isinstance(r, dict) and r.get("url")][:5]
-        kev = kev_map.get(cid)
         out.append({
             "id": cid,
             "cvss_score": cvss,
             "summary": (descs[0] if descs else "")[:300],
             "published": cve.get("published"),
-            "in_cisa_kev": bool(kev),
-            "kev": kev,
+            **catalog.fields_for([cid]),
             "references": refs,
             "url": f"https://nvd.nist.gov/vuln/detail/{cid}",
             "source": "nvd",
@@ -206,9 +217,9 @@ def lookup_advisories(args):
     if query and any((package, cve_id, ghsa_id)):
         raise ToolError("Use keyword search or an advisory identifier/package separately")
 
-    kev_map = _load_kev()
+    catalog = _load_kev()
     advisories = []
-    warnings = []
+    warnings = [catalog.warning] if catalog.warning else []
 
     gh_headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     if os.environ.get("GITHUB_TOKEN"):
@@ -218,17 +229,17 @@ def lookup_advisories(args):
         try:
             osv = _http_json(f"{OSV_VULN_URL}/{urllib.parse.quote(cve_id)}")
             if osv and osv.get("id"):
-                advisories.append(_normalize_osv_vuln(osv, kev_map))
+                advisories.append(_normalize_osv_vuln(osv, catalog))
         except ToolError as e:
             warnings.append(f"osv: {e}")
         try:
-            advisories.extend(_lookup_nvd({"cveId": cve_id}, kev_map, limit))
+            advisories.extend(_lookup_nvd({"cveId": cve_id}, catalog, limit))
         except ToolError as e:
             warnings.append(f"nvd: {e}")
         try:
             gh = _http_json(f"{GHSA_API_URL}?cve_id={urllib.parse.quote(cve_id)}&per_page=5", headers=gh_headers)
             if isinstance(gh, list):
-                advisories.extend(_normalize_ghsa(a, kev_map) for a in gh[:5])
+                advisories.extend(_normalize_ghsa(a, catalog) for a in gh[:5])
         except ToolError as e:
             warnings.append(f"ghsa: {e}")
 
@@ -236,13 +247,13 @@ def lookup_advisories(args):
         try:
             osv = _http_json(f"{OSV_VULN_URL}/{urllib.parse.quote(ghsa_id)}")
             if osv and osv.get("id"):
-                advisories.append(_normalize_osv_vuln(osv, kev_map))
+                advisories.append(_normalize_osv_vuln(osv, catalog))
         except ToolError as e:
             warnings.append(f"osv: {e}")
         try:
             gh = _http_json(f"{GHSA_API_URL}/{urllib.parse.quote(ghsa_id)}", headers=gh_headers)
             if isinstance(gh, dict) and gh.get("ghsa_id"):
-                advisories.append(_normalize_ghsa(gh, kev_map))
+                advisories.append(_normalize_ghsa(gh, catalog))
         except ToolError as e:
             warnings.append(f"ghsa: {e}")
 
@@ -255,13 +266,13 @@ def lookup_advisories(args):
         try:
             osv_res = _http_json(OSV_QUERY_URL, method="POST", payload=osv_body)
             for v in (osv_res.get("vulns") or [])[:limit]:
-                advisories.append(_normalize_osv_vuln(v, kev_map))
+                advisories.append(_normalize_osv_vuln(v, catalog))
         except ToolError as e:
             warnings.append(f"osv: {e}")
 
     if query:
         try:
-            advisories.extend(_lookup_nvd({"keywordSearch": query, "resultsPerPage": limit}, kev_map, limit))
+            advisories.extend(_lookup_nvd({"keywordSearch": query, "resultsPerPage": limit}, catalog, limit))
         except ToolError as e:
             warnings.append(f"nvd: {e}")
 

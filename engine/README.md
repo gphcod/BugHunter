@@ -97,6 +97,9 @@ loop** engine. Breadth is free and visible; you bring the judgment.
 
 To request a single Gemini API review of a saved exchange, select
 `--validator-provider gemini-api --validator-model <model>` and supply
-`GEMINI_API_KEY` at runtime. Only the known finding category, response status and redacted response
-excerpt are sent. Choose exchanges whose remaining content can be shared
-with that provider. An absent capture leaves the review inconclusive.
+`GEMINI_API_KEY` at runtime. Gemini receives only the allowlisted finding category and the numeric HTTP status.
+Response bodies, headers, URLs and free-text evidence stay local to this review.
+A missing HTTP response leaves the candidate pending without contacting Gemini.
+For a valid response, the engine stores Gemini’s note on the candidate. A category
+and status alone cannot settle a finding. Resuming with the same metadata and model
+reuses the saved note.

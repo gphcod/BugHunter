@@ -79,7 +79,7 @@ class Engine:
         if not mock and val_prov == "gemini-api":
             self.eng.log(
                 f"provider: validate resolved {self.validator_provider} -> gemini-api ({val_target}); "
-                f"running tool-free static adversarial review over captured evidence."
+                f"running a tool-free review of category and HTTP status."
             )
         for w in getattr(self.scope, "warnings", []):
             self.eng.log(f"scope: warning: {w}")
@@ -401,6 +401,9 @@ class Engine:
         self.eng.log(f"validate: {len(in_scope)} candidate(s) to adversarially verify, {self.parallel} at a time")
         for c, v in self._run_parallel(self._validate_agent, in_scope):
             if not v or v.get("errored"):
+                if v and "static_review" in v:
+                    c["static_review"] = v["static_review"]
+                    self.eng.save()
                 self.eng.log(f"validate: inconclusive {c['vuln_class']} @ {c['url']} — "
                              f"{(v or {}).get('reason', 'worker error')}")
             elif v.get("real"):
@@ -438,21 +441,20 @@ class Engine:
         static_only = (getattr(self, "_resolved_validator_provider", None) == "gemini-api")
         if static_only:
             ex = c.get("exchange") or {}
-            if ex.get("replayed") is not True:
+            if not verifier.has_captured_response(ex):
                 return {"real": False, "errored": True, "reason": "No captured exchange for static review"}
             category = c.get("vuln_class")
             bundle = {
-                "category": category if category in CLASS_WEIGHT else "unknown",
-                "status": ex["status"] if isinstance(ex.get("status"), int) else None,
-                "body_excerpt": verifier.redact_excerpt(ex.get("body_excerpt") or "")[:600],
+                "category": category if isinstance(category, str) and category in CLASS_WEIGHT else "unknown",
+                "status": ex["status"],
             }
-            task = ("Adversarially review a claimed finding STATICALLY from the captured evidence bundle below "
-                    "(you have zero network/shell tools; default to false positive unless the supplied evidence "
-                    "unambiguously proves real, in-scope, exploitable impact — reject banner-only, reflection-only, "
-                    "or unproven claims).\n"
-                    f"EVIDENCE BUNDLE:\n```json\n{json.dumps(bundle, indent=2)}\n```\n"
-                    "Return ONLY a JSON object: "
-                    '{"real":true|false,"severity":"low|medium|high|critical","reason":"<why, noting static-review basis and any scope/intrusive caveat>"}.')
+            previous = c.get("static_review") or {}
+            if (isinstance(previous, dict) and previous.get("model") == val_model
+                    and previous.get("input") == bundle):
+                return {"errored": True, "reason": "Metadata review already recorded"}
+            task = ("Summarize what the HTTP status establishes about this finding category. "
+                    "Only metadata is available. Return a JSON object with a short reason.\n"
+                    f"EVIDENCE BUNDLE:\n```json\n{json.dumps(bundle, indent=2)}\n```")
             r = A.run_agent(task, model=val_model, max_turns=1, timeout=self.timeout,
                             provider=val_provider, require_shell=False)
         else:
@@ -471,6 +473,13 @@ class Engine:
             self.eng.log(f"validate agent error: {r['error']}")
             return {"real": False, "reason": f"verify error: {r['error']}", "errored": True}
         verdict = A.extract_json(r["result"])
+        if static_only:
+            # Category and status cannot support a terminal decision, even if the provider returns one.
+            note = verdict.get("reason") if isinstance(verdict, dict) else None
+            if not isinstance(note, str) or not note.strip():
+                return {"errored": True, "reason": "No usable metadata review"}
+            return {"errored": True, "reason": note,
+                    "static_review": {"model": val_model, "input": bundle, "reason": note}}
         if not isinstance(verdict, dict) or not isinstance(verdict.get("real"), bool):
             return {"real": False, "reason": "no usable verdict", "errored": True}
         return verdict
@@ -507,7 +516,7 @@ class Engine:
                 block.append(f"- **Corroboration (deterministic, not a gate):** "
                              f"{f['corroboration']} — {f.get('corroboration_signal','')}")
             ex = f.get("exchange") or {}
-            if ex.get("replayed"):
+            if verifier.has_captured_response(ex):
                 block.append(f"- **Captured exchange:** `{ex.get('request_line','')}` → "
                              f"HTTP {ex.get('status','?')}"
                              + (f", Location: `{ex['location']}`" if ex.get("location") else ""))
