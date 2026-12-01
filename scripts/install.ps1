@@ -13,6 +13,7 @@
 # MULTI-HARNESS FLAGS (skills only - the 82 SKILL.md files. Slash commands,
 # the plugin marketplace, and the /hunt engine are Claude-Code-specific and do
 # NOT port; other harnesses get the knowledge, not the orchestration):
+#   -Gemini        install the Gemini CLI local /cbh:diff source-review command
 #   -Agents        force-copy skills -> ~\.agents\skills\  (Codex; OpenCode reads ~\.claude)
 #   -Hermes        force-copy skills -> ~\.hermes\skills\   (Hermes Agent)
 #   -AntiGravity   force-copy skills -> ~\.gemini\config\skills\ (Google AntiGravity)
@@ -41,6 +42,7 @@
 
 [CmdletBinding()]
 param(
+    [switch] $Gemini,
     [switch] $Agents,
     [switch] $Hermes,
     [switch] $AntiGravity,
@@ -249,7 +251,22 @@ function Uninstall-Bundle {
     Write-Host "Done. (Install backups remain under ~\.claude\install-backups\.)"
 }
 
-if ($DO_UNINSTALL) { Uninstall-Bundle; exit 0 }
+function Install-GeminiCommand([switch] $Remove) {
+    $py = Get-Python
+    if (-not $py) { throw "Python is required for Gemini command setup" }
+    $exe = $py[0]
+    $arguments = @($py | Select-Object -Skip 1) + @( (Join-Path $RepoDir 'scripts/convert_gemini_commands.py') )
+    if ($Remove) { $arguments += '--uninstall' }
+    & $exe @arguments
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+if ($DO_UNINSTALL) {
+    if (Test-Path -LiteralPath (Join-Path $ManifestDir 'bughunter-gemini')) { Install-GeminiCommand -Remove }
+    Uninstall-Bundle
+    exit 0
+}
+if ($Gemini) { Install-GeminiCommand }
 
 # --- --All: detect harnesses ------------------------------------------
 if ($DETECT) {

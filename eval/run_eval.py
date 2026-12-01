@@ -95,7 +95,16 @@ def build_task(objective, base, target_desc):
     )
 
 
-def run_agent(task, skills_on, model, max_turns, timeout):
+def total_cost(rows):
+    costs = [row.get("cost_usd") for row in rows]
+    if any(cost is None for cost in costs):
+        return "unknown"
+    return f"${sum(costs):.2f}"
+
+
+def run_agent(task, skills_on, model, max_turns, timeout, provider="auto"):
+    if provider not in ("auto", "claude") or model.lower().startswith(("gemini", "models/gemini")):
+        return {"agent_error": "unsupported: provider cannot enforce tool and turn limits", "duration_s": 0}
     cmd = [
         "claude", "-p", task,
         "--mcp-config", MCP_CONFIG, "--strict-mcp-config",
@@ -156,7 +165,10 @@ def main():
     ap.add_argument("--container", default="juiceshop")
     ap.add_argument("--base", default="http://localhost:3001")
     ap.add_argument("--out", default=os.path.join(EVAL, "results", "run.jsonl"))
+    ap.add_argument("--provider", choices=["auto", "claude"], default="auto")
     a = ap.parse_args()
+    if a.model.lower().startswith(("gemini", "models/gemini")):
+        ap.error("Gemini CLI evaluation is disabled without enforceable tool and turn limits")
 
     with open(a.challenges, encoding="utf-8") as config:
         challenges = json.load(config)
@@ -189,7 +201,7 @@ def main():
             rows.append(rec)
             out.write(json.dumps(rec) + "\n"); out.flush()
             print(f"  -> solved={solved}  turns={r.get('num_turns')}  "
-                  f"cost=${r.get('cost_usd')}  {r.get('duration_s')}s"
+                  f"cost={total_cost([r])}  {r.get('duration_s')}s"
                   f"{'  [' + r['agent_error'] + ']' if r.get('agent_error') else ''}")
     out.close()
 
@@ -201,10 +213,10 @@ def main():
     for cond, rs in by_cond.items():
         scored = [r for r in rs if r["oracle_ok"]]
         s = sum(1 for r in scored if r["solved"])
-        cost = sum((r.get("cost_usd") or 0) for r in rs)
+        cost = total_cost(rs)
         unreadable = len(rs) - len(scored)
         note = f"  ({unreadable} oracle-unreadable, excluded)" if unreadable else ""
-        print(f"  {cond:9s}: solved {s}/{len(scored)}   total ${cost:.2f}{note}")
+        print(f"  {cond:9s}: solved {s}/{len(scored)}   total {cost}{note}")
     print("\n  per-challenge:")
     print(f"    {'challenge':24s} " + " ".join(f"{c:>9s}" for c in conditions))
     for ch in challenges:

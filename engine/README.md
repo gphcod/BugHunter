@@ -92,3 +92,11 @@ The measured result (`eval/`): skills add ~0 capability on benchmarkable tasks â
 already exploits standard classes, and skills cost ~12â€“15k tokens/agent to load. The leverage is
 here: turning that raw capability into a **safe, deterministic, skill-routing, operator-in-the-
 loop** engine. Breadth is free and visible; you bring the judgment.
+
+### Tool-free external validation
+
+To request a single Gemini API review of a saved exchange, select
+`--validator-provider gemini-api --validator-model <model>` and supply
+`GEMINI_API_KEY` at runtime. Only the known finding category, response status and redacted response
+excerpt are sent. Choose exchanges whose remaining content can be shared
+with that provider. An absent capture leaves the review inconclusive.

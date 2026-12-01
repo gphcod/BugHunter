@@ -26,6 +26,7 @@
 #   --normalize-frontmatter
 #               strip non-standard keys (sources/report_count) from the NON-Claude
 #               copies — only needed if a harness rejects unknown frontmatter keys
+#   --gemini   install the local /cbh:diff source-review command for Gemini CLI
 #   --no-shell  don't modify any shell rc; just print the 'source hunt.sh' line to add
 #   --uninstall remove this bundle's footprint via the install manifest; skills a
 #               sibling bundle (e.g. claude-osint) still owns are kept
@@ -57,10 +58,11 @@ HARNESS_MANIFEST_DIR="$MANIFEST_DIR/$BUNDLE_NAME-harnesses"
 
 usage() { sed -n '2,/^# ===/p' "$0" | sed 's/^#\{0,1\} \{0,1\}//'; }
 
-DO_AGENTS=0; DO_HERMES=0; DO_ANTIGRAVITY=0; DO_MCP=0; DO_H1_MCP=0; NORMALIZE=0; DETECT=0; DO_UNINSTALL=0; NO_SHELL=0
+DO_GEMINI=0; DO_AGENTS=0; DO_HERMES=0; DO_ANTIGRAVITY=0; DO_MCP=0; DO_H1_MCP=0; NORMALIZE=0; DETECT=0; DO_UNINSTALL=0; NO_SHELL=0
 HAS_CLAUDE=0; HAS_OPENCODE=0; HAS_CODEX=0; HAS_HERMES=0; HAS_ANTIGRAVITY=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --gemini) DO_GEMINI=1 ;;
     --agents) DO_AGENTS=1 ;;
     --hermes) DO_HERMES=1 ;;
     --antigravity) DO_ANTIGRAVITY=1 ;;
@@ -134,8 +136,15 @@ uninstall_bundle() {
 }
 
 if [ "$DO_UNINSTALL" = "1" ]; then
+  if [ -d "$MANIFEST_DIR/bughunter-gemini" ]; then
+    python3 "$REPO_DIR/scripts/convert_gemini_commands.py" --uninstall
+  fi
   uninstall_bundle
   exit 0
+fi
+
+if [ "$DO_GEMINI" = "1" ]; then
+  python3 "$REPO_DIR/scripts/convert_gemini_commands.py"
 fi
 
 # --all → detect which harnesses are actually installed (binary on PATH, or its standard

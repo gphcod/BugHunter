@@ -13,6 +13,10 @@ After reloading plugins, use `/bughunter:diff --source main HEAD` for a local
 source review. If you installed the previous plugin, you can remove it with
 `/plugin uninstall claude-bughunter@elementalsouls` once the new command works.
 
+For the Gemini CLI local source-review command, use the copy installer with
+`--gemini` (PowerShell `-Gemini`). Invoke `/cbh:diff --source main HEAD`.
+Uninstall uses the recorded install location and preserves edited commands.
+
 ## Prerequisites
 
 - **Claude Code** — install from https://claude.ai/download

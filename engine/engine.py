@@ -54,20 +54,33 @@ DEFAULT_PHASES = ["recon", "rank", "map"]
 class Engine:
     def __init__(self, scope_path, base, model, max_hunts, max_turns, timeout, mock=False,
                  allow_intrusive=False, parallel=3, expand=False, use_memory=False,
-                 use_metrics=False):
+                 use_metrics=False, provider="auto", validator_provider=None, validator_model=None):
         self.scope = Scope.load(scope_path)
         state_base = os.path.join(base, ".mock") if mock else base
         self.eng = Engagement(state_base, self.scope.name)
         self.model, self.max_hunts = model, max_hunts
+        self.provider = provider or "auto"
+        self.validator_provider = validator_provider or self.provider
+        self.validator_model = validator_model or self.model
         self.max_turns, self.timeout, self.mock = max_turns, timeout, mock
         self.allow_intrusive = allow_intrusive
         self.expand = expand
         self.parallel = max(1, parallel)
         self.use_memory = use_memory and not mock
         self.use_metrics = use_metrics and not mock
+        hunt_prov, _ = A.infer_provider(self.model, self.provider, require_shell=True)
+        val_prov, val_target = A.infer_provider(self.validator_model, self.validator_provider,
+                                                require_shell=(self.validator_provider != "gemini-api"))
+        self._resolved_validator_provider = val_prov
         self.eng.log(f"engine start | scope={self.scope.name} in={self.scope.in_scope} "
                      f"out={self.scope.out_of_scope} seeds={self.scope.seeds} mock={mock} "
-                     f"intrusive={'ALLOWED' if allow_intrusive else 'READ-ONLY (default)'}")
+                     f"intrusive={'ALLOWED' if allow_intrusive else 'READ-ONLY (default)'} "
+                     f"hunt={hunt_prov}:{self.model} validate={val_prov}:{self.validator_model}")
+        if not mock and val_prov == "gemini-api":
+            self.eng.log(
+                f"provider: validate resolved {self.validator_provider} -> gemini-api ({val_target}); "
+                f"running tool-free static adversarial review over captured evidence."
+            )
         for w in getattr(self.scope, "warnings", []):
             self.eng.log(f"scope: warning: {w}")
 
@@ -96,6 +109,9 @@ class Engine:
                     "safely read-only -> report it with proof_note='requires intrusive validation (NOT performed)'.\n")
         else:
             roe += "- Intrusive actions are AUTHORIZED for this run; still prefer the least-impactful PoC and log what you did.\n"
+        roe += ("- NO SEARCH-ONLY / BANNER-ONLY CLAIMS: do NOT use web search to probe out-of-scope hosts or leak "
+                "target paths/secrets into search queries, and NEVER claim a vulnerability from a version banner "
+                "or search/CVE snippet alone — only concrete, in-scope HTTP request/response evidence counts.\n")
         return roe
 
     def _scope_audit(self, f):
@@ -303,7 +319,7 @@ class Engine:
         self.eng.log(f"hunt: testing {len(todo)} item(s), {self.parallel} at a time")
         for it, f in self._run_parallel(self._hunt_agent, todo):
             if f and f.get("rate_limited"):
-                self.eng.log("hunt: ⚠ claude usage limit hit — remaining results may be partial")
+                self.eng.log("hunt: ⚠ agent usage limit hit — remaining results may be partial")
             if (not f) or f.get("errored"):
                 # Not actually tested (agent hard error / worker exception): do NOT mark
                 # tested, so the item stays on the worklist and is retried on the next run.
@@ -353,7 +369,8 @@ class Engine:
                 f'{{"vulnerable":true|false,"severity":"low|medium|high|critical","evidence":"<what proves it>",'
                 f'"request":"<the winning request>","hosts_contacted":["every host you sent a request to"],'
                 f'"proof_note":"<empty, or why proof was limited by scope/read-only>"}}.')
-        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout)
+        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout,
+                        provider=getattr(self, "provider", "auto"), require_shell=True)
         if r.get("error"):
             self.eng.log(f"hunt agent error ({it['url']}): {r['error']}")
             # Hard error (timeout / rate-limit / parse / missing CLI): the item was NOT
@@ -416,16 +433,40 @@ class Engine:
     def _validate_agent(self, c):
         if self.mock:
             return MOCK_VALIDATE.get((c["url"], c["vuln_class"]), {"real": False, "reason": "mock-default"})
-        task = (self._roe() + "\n"
-                f"Adversarially verify a claimed finding (be skeptical — default to false positive if unproven). "
-                f"Claim: {c['vuln_class']} at {c['url']} (param `{c.get('param','')}`). "
-                f"Reported evidence: {c.get('evidence','')[:400]}. "
-                f"Independently re-test it WITHIN the rules of engagement above (in-scope + read-only only). If the only "
-                f"proof would require an out-of-scope host or an intrusive action, treat the impact as UNPROVEN and lower "
-                f"the severity. Is it a REAL, exploitable vulnerability or a false positive? "
-                f"End with a fenced ```json``` object: "
-                f'{{"real":true|false,"severity":"low|medium|high|critical","reason":"<why, incl. any scope/intrusive caveat>"}}.')
-        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout)
+        val_provider = getattr(self, "validator_provider", None) or getattr(self, "provider", "auto")
+        val_model = getattr(self, "validator_model", None) or self.model
+        static_only = (getattr(self, "_resolved_validator_provider", None) == "gemini-api")
+        if static_only:
+            ex = c.get("exchange") or {}
+            if ex.get("replayed") is not True:
+                return {"real": False, "errored": True, "reason": "No captured exchange for static review"}
+            category = c.get("vuln_class")
+            bundle = {
+                "category": category if category in CLASS_WEIGHT else "unknown",
+                "status": ex["status"] if isinstance(ex.get("status"), int) else None,
+                "body_excerpt": verifier.redact_excerpt(ex.get("body_excerpt") or "")[:600],
+            }
+            task = ("Adversarially review a claimed finding STATICALLY from the captured evidence bundle below "
+                    "(you have zero network/shell tools; default to false positive unless the supplied evidence "
+                    "unambiguously proves real, in-scope, exploitable impact — reject banner-only, reflection-only, "
+                    "or unproven claims).\n"
+                    f"EVIDENCE BUNDLE:\n```json\n{json.dumps(bundle, indent=2)}\n```\n"
+                    "Return ONLY a JSON object: "
+                    '{"real":true|false,"severity":"low|medium|high|critical","reason":"<why, noting static-review basis and any scope/intrusive caveat>"}.')
+            r = A.run_agent(task, model=val_model, max_turns=1, timeout=self.timeout,
+                            provider=val_provider, require_shell=False)
+        else:
+            task = (self._roe() + "\n"
+                    f"Adversarially verify a claimed finding (be skeptical — default to false positive if unproven). "
+                    f"Claim: {c['vuln_class']} at {c['url']} (param `{c.get('param','')}`). "
+                    f"Reported evidence: {c.get('evidence','')[:400]}. "
+                    f"Independently re-test it WITHIN the rules of engagement above (in-scope + read-only only). If the only "
+                    f"proof would require an out-of-scope host or an intrusive action, treat the impact as UNPROVEN and lower "
+                    f"the severity. Is it a REAL, exploitable vulnerability or a false positive? "
+                    f"End with a fenced ```json``` object: "
+                    f'{{"real":true|false,"severity":"low|medium|high|critical","reason":"<why, incl. any scope/intrusive caveat>"}}.')
+            r = A.run_agent(task, model=val_model, max_turns=self.max_turns, timeout=self.timeout,
+                            provider=val_provider, require_shell=True)
         if r.get("error"):
             self.eng.log(f"validate agent error: {r['error']}")
             return {"real": False, "reason": f"verify error: {r['error']}", "errored": True}
@@ -535,7 +576,14 @@ def main():
                     help="explicit phase list; default is recon,rank,map (add --hunt to test)")
     ap.add_argument("--hunt", action="store_true",
                     help="OPT-IN: after mapping, auto-test with agents (recon,rank,map,hunt,validate,report)")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--model", default="claude-sonnet-4-6",
+                    help="model for hunt/validate (e.g. claude-sonnet-4-6, gemini-2.5-pro, gemini-4-carbon-high)")
+    ap.add_argument("--provider", default="auto", choices=list(A.PROVIDERS),
+                    help="LLM backend for hunt (Gemini and agy CLI execution is disabled without enforceable limits)")
+    ap.add_argument("--validator-provider", default=None, choices=list(A.PROVIDERS),
+                    help="optional separate provider for adversarial validation (supports gemini-api static review)")
+    ap.add_argument("--validator-model", default=None,
+                    help="optional separate model for cross-model adversarial validation")
     ap.add_argument("--max-hunts", type=int, default=10)
     ap.add_argument("--max-turns", type=int, default=40)
     ap.add_argument("--timeout", type=int, default=600)
@@ -565,8 +613,17 @@ def main():
         phases = ALL_PHASES                       # full: map then auto-test
     else:
         phases = DEFAULT_PHASES                   # default: recon -> rank -> map, then STOP for the operator
+    if not a.mock:
+        backend, _ = A.infer_provider(a.model, a.provider)
+        if "hunt" in phases and backend != "claude":
+            ap.error("Selected provider cannot enforce the active tool and turn limits")
+        reviewer, _ = A.infer_provider(a.validator_model or a.model, a.validator_provider or a.provider)
+        if "validate" in phases and reviewer in ("agy", "gemini"):
+            ap.error("CLI validation is disabled; select --validator-provider gemini-api and a Gemini model for static review")
     eng = Engine(a.scope, a.base, a.model, a.max_hunts, a.max_turns, a.timeout, a.mock,
-                 a.allow_intrusive, a.parallel, a.expand, a.use_memory, a.use_metrics)
+                 a.allow_intrusive, a.parallel, a.expand, a.use_memory, a.use_metrics,
+                 provider=a.provider, validator_provider=a.validator_provider,
+                 validator_model=a.validator_model)
     eng.run(phases)
     print("\n" + json.dumps(eng.eng.summary(), indent=2))
     print("engagement dir:", eng.eng.dir)

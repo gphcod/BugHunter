@@ -77,6 +77,16 @@ def _redact(text):
     return _EMAIL_RE.sub("[REDACTED-EMAIL]", text)
 
 
+def redact_excerpt(text):
+    """Redact credentials from saved response excerpts before external review."""
+    # Excerpts may contain raw HTTP lines or serialized header dictionaries.
+    header = r'(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)'
+    text = re.sub(r'(?im)(^|\\[rn]|[\s{,])(["\']?' + header + r'["\']?[ \t]*[:=])[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*',
+                  r'\1\2 [REDACTED]', text)
+    text = re.sub(r"(?i)\b(bearer|basic) [A-Za-z0-9._~+/=-]+", r"\1 [REDACTED]", text)
+    return _redact(text)
+
+
 def _redact_headers(headers):
     out = {}
     for k, v in (headers or {}).items():

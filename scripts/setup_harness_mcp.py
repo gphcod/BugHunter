@@ -2,30 +2,36 @@
 """
 setup_harness_mcp.py — wire this bundle's MCP servers into other harnesses.
 
-Two servers can be wired:
-  - burp       your EXISTING Burp MCP, discovered from ~/.claude.json (the stdio
-               command Claude Code already uses — we never invent one).
-  - hackerone  the in-repo HackerOne MCP (mcp/hackerone/server.py), run with python3.
-               Carries HACKERONE_API_USERNAME / HACKERONE_API_TOKEN into the config
-               only if they are set in the environment at install time.
+Three servers can be wired:
+  - burp           your EXISTING Burp MCP, discovered from ~/.claude.json (the stdio
+                   command Claude Code already uses — we never invent one).
+  - hackerone      the in-repo HackerOne MCP (mcp/hackerone/server.py), run with python3.
+                   Carries HACKERONE_API_USERNAME / HACKERONE_API_TOKEN into the config
+                   only if they are set in the environment at install time.
+  - google-search  the in-repo Google Search & Public Advisory MCP (mcp/google-search/server.py),
+                   run with python3. Public advisory lookup works keyless. The server reads optional
+                   credentials from its runtime environment.
 
 Each is written into the selected harness's config, backing up the file first. Idempotent.
 
 Usage:
     # pick servers (default is burp, for backward compatibility) and harnesses:
-    python3 scripts/setup_harness_mcp.py [--burp] [--hackerone] \
-        [--opencode] [--codex] [--hermes] [--antigravity] [--dry-run]
+    python3 scripts/setup_harness_mcp.py [--burp] [--hackerone] [--google-search] \
+        [--opencode] [--codex] [--hermes] [--antigravity] [--gemini] [--dry-run]
     # optional overrides if burp auto-discovery fails:
     python3 scripts/setup_harness_mcp.py --burp --opencode --command java --arg -jar --arg /path/mcp-proxy-all.jar
 
-Schema notes (verified against each tool's docs, mid-2026):
+Schema notes (verified against each tool's docs, 2026):
   - OpenCode     ~/.config/opencode/opencode.json  →  mcp.<name> = {type:"local", command:[...], enabled:true}   (JSON — written here)
   - Codex        ~/.codex/config.toml              →  [mcp_servers.<name>] command/args/env                      (TOML — appended here)
   - Hermes       ~/.hermes/config.yaml             →  MCP block (schema not independently verified) — we PRINT the
                  command + the Hermes MCP guide instead of blind-writing YAML.
   - AntiGravity  ~/.gemini/config/mcp_config.json  →  mcpServers.<name> = {command: "...", args: [...]}         (JSON — written here)
+  - Gemini CLI   ~/.gemini/settings.json           →  mcpServers.<name> = {command: "...", args: [...]}         (JSON — written here; honors GEMINI_CLI_HOME)
 """
-import argparse, json, os, shutil, sys, time
+import argparse, json, os, shutil, sys, tempfile
+from contextlib import contextmanager
+from pathlib import Path
 
 CLAUDE_JSON = os.path.expanduser("~/.claude.json")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -90,11 +96,38 @@ def hackerone_source():
     return "python3", [server], env
 
 
-def backup(path):
-    if os.path.exists(path):
-        b = f"{path}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
-        shutil.copy2(path, b)
-        print(f"    ↺ backed up {path} → {b}")
+def google_search_source():
+    """Return (command, args, env) for the in-repo Google Search & Advisory MCP server.
+
+    Optional API credentials are read by the server at runtime.
+    """
+    return "python3", [os.path.join(REPO, "mcp", "google-search", "server.py")], {}
+
+
+@contextmanager
+def private_update(path, *, append=False):
+    """Keep backups private and publish replacements atomically."""
+    path = Path(path).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".bak-", delete=False) as backup:
+            with path.open("rb") as previous:
+                shutil.copyfileobj(previous, backup)
+    if append:
+        # Preserve independent appends to the same TOML/YAML config.
+        fd = os.open(path, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as out:
+            if os.name == "posix":
+                os.fchmod(out.fileno(), 0o600)
+            yield out
+        return
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".tmp-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            yield out
+        os.replace(tmp, path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def toml_str(s):
@@ -128,24 +161,27 @@ def write_opencode(cmd, args, env, dry, name="burp"):
     if env:
         entry["environment"] = env
     if mcp.get(name) == entry:
+        if not dry and os.name == "posix":
+            os.chmod(path, 0o600)
         print(f"  = OpenCode: {name} MCP already configured (no change).")
         return
     mcp[name] = entry
     print(f"  → OpenCode: set mcp.{name} in {path}")
     if dry:
-        print("      [dry-run] " + json.dumps(entry))
+        print("      [dry-run] No configuration written.")
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    backup(path)
-    json.dump(cfg, open(path, "w", encoding="utf-8"), indent=2)
-    open(path, "a").write("\n")
+    with private_update(path) as out:
+        json.dump(cfg, out, indent=2)
+        out.write("\n")
     print(f"  ✓ OpenCode {name} MCP written.")
 
 
 def write_codex(cmd, args, env, dry, name="burp"):
     path = os.path.expanduser("~/.codex/config.toml")
-    existing = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    existing = Path(path).read_text(encoding="utf-8") if os.path.isfile(path) else ""
     if f"[mcp_servers.{name}]" in existing:
+        if not dry and os.name == "posix":
+            os.chmod(path, 0o600)
         print(f"  = Codex: [mcp_servers.{name}] already present (no change).")
         return
     lines = ["", f"[mcp_servers.{name}]", f"command = {toml_str(cmd)}",
@@ -158,15 +194,13 @@ def write_codex(cmd, args, env, dry, name="burp"):
     block = "\n".join(lines) + "\n"
     print(f"  → Codex: append [mcp_servers.{name}] to {path}")
     if dry:
-        print("      [dry-run]\n" + "\n".join("        " + l for l in block.splitlines()))
+        print("      [dry-run] No configuration written.")
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    backup(path)
-    with open(path, "a", encoding="utf-8") as f:
-        if existing and not existing.endswith("\n"):
-            f.write("\n")
-        f.write(block)
-    print(f"  ✓ Codex {name} MCP appended.  (alt: `codex mcp add {name} -- " + " ".join([cmd] + args) + "`)")
+    separator = "\n" if existing and not existing.endswith("\n") else ""
+    with private_update(path, append=True) as out:
+        out.write(separator + block)
+    print(f"  ✓ Codex {name} MCP appended.")
+
 
 
 def write_hermes(cmd, args, env, dry, name="burp"):
@@ -182,25 +216,24 @@ def write_hermes(cmd, args, env, dry, name="burp"):
         for k, v in env.items():
             body.append(f"      {k}: {json.dumps(str(v))}")
     block = "\n" + "\n".join(body) + "\n"
-    existing = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    existing = Path(path).read_text(encoding="utf-8") if os.path.isfile(path) else ""
     has_mcp = existing.startswith("mcp_servers:") or "\nmcp_servers:" in existing
     if has_mcp and f"{name}:" in existing:
+        if not dry and os.name == "posix":
+            os.chmod(path, 0o600)
         print(f"  = Hermes: {name} already in mcp_servers (no change).")
         return
     if has_mcp:
-        print(f"  ℹ Hermes: {path} already has mcp_servers — add this under it manually:")
-        print("\n".join("        " + l for l in body[1:]))
+        print(f"  ℹ Hermes: {path} already has mcp_servers.")
+        print(f"      Configure {name} in your private settings.")
         return
     print(f"  → Hermes: append mcp_servers.{name} to {path}")
     if dry:
-        print("      [dry-run]" + block.replace("\n", "\n        "))
+        print("      [dry-run] No configuration written.")
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    backup(path)
-    with open(path, "a", encoding="utf-8") as f:
-        if existing and not existing.endswith("\n"):
-            f.write("\n")
-        f.write(block)
+    separator = "\n" if existing and not existing.endswith("\n") else ""
+    with private_update(path, append=True) as out:
+        out.write(separator + block)
     print(f"  ✓ Hermes {name} MCP written.")
 
 
@@ -214,23 +247,56 @@ def write_antigravity(cmd, args, env, dry, name="burp"):
     if env:
         entry["env"] = env
     if servers.get(name) == entry:
+        if not dry and os.name == "posix":
+            os.chmod(path, 0o600)
         print(f"  = AntiGravity: {name} MCP already configured in mcp_config.json (no change).")
         return
     servers[name] = entry
     print(f"  → AntiGravity: set mcpServers.{name} in {path}")
     if dry:
-        print("      [dry-run] " + json.dumps(entry))
+        print("      [dry-run] No configuration written.")
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    backup(path)
-    json.dump(cfg, open(path, "w", encoding="utf-8"), indent=2)
-    open(path, "a").write("\n")
+    with private_update(path) as out:
+        json.dump(cfg, out, indent=2)
+        out.write("\n")
     print(f"  ✓ AntiGravity {name} MCP written.")
+
+
+def _gemini_cli_dir():
+    base = os.environ.get("GEMINI_CLI_HOME")
+    if base:
+        return os.path.join(os.path.expanduser(base), ".gemini")
+    return os.path.expanduser("~/.gemini")
+
+
+def write_gemini(cmd, args, env, dry, name="burp"):
+    path = os.path.join(_gemini_cli_dir(), "settings.json")
+    cfg = read_json_config(path, "Gemini CLI", "mcpServers")
+    if cfg is None:
+        return False
+    servers = cfg.setdefault("mcpServers", {})
+    entry = {"command": cmd, "args": args}
+    if env:
+        entry["env"] = env
+    if servers.get(name) == entry:
+        if not dry and os.name == "posix":
+            os.chmod(path, 0o600)
+        print(f"  = Gemini CLI: {name} MCP already configured in settings.json (no change).")
+        return
+    servers[name] = entry
+    print(f"  → Gemini CLI: set mcpServers.{name} in {path}")
+    if dry:
+        print("      [dry-run] No configuration written.")
+        return
+    with private_update(path) as out:
+        json.dump(cfg, out, indent=2)
+        out.write("\n")
+    print(f"  ✓ Gemini CLI {name} MCP written.")
 
 
 def _wire(name, cmd, args, env, a):
     """Write one server into every selected harness. Returns True on a hard failure."""
-    print(f"{name} MCP source: {cmd} {' '.join(args)}{'  (dry-run)' if a.dry_run else ''}")
+    print(f"Configuring {name} MCP" + (" (dry-run)" if a.dry_run else ""))
     failed = False
     if a.opencode:
         failed = (write_opencode(cmd, args, env, a.dry_run, name) is False) or failed
@@ -240,6 +306,8 @@ def _wire(name, cmd, args, env, a):
         write_hermes(cmd, args, env, a.dry_run, name)
     if a.antigravity:
         failed = (write_antigravity(cmd, args, env, a.dry_run, name) is False) or failed
+    if a.gemini and name == "google-search":
+        failed = (write_gemini(cmd, args, env, a.dry_run, name) is False) or failed
     return failed
 
 
@@ -248,24 +316,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--burp", action="store_true", help="wire the Burp MCP (default if no server flag given)")
     ap.add_argument("--hackerone", action="store_true", help="wire the in-repo HackerOne MCP")
+    ap.add_argument("--google-search", action="store_true", help="wire the in-repo Google Search & Advisory MCP")
     ap.add_argument("--opencode", action="store_true")
     ap.add_argument("--codex", action="store_true")
     ap.add_argument("--hermes", action="store_true")
     ap.add_argument("--antigravity", action="store_true")
+    ap.add_argument("--gemini", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--command")
     ap.add_argument("--arg", action="append", default=[])
     a = ap.parse_args()
 
-    want_burp, want_hackerone = a.burp, a.hackerone
-    if not (want_burp or want_hackerone):
+    want_burp, want_hackerone, want_google_search = a.burp, a.hackerone, a.google_search
+    if not (want_burp or want_hackerone or want_google_search):
         want_burp = True  # backward-compatible default
 
-    if not (a.opencode or a.codex or a.hermes or a.antigravity):
-        print("Nothing to do — pass --opencode / --codex / --hermes / --antigravity.")
+    if a.gemini and (want_burp or want_hackerone):
+        ap.error("Gemini CLI setup supports the public advisory server (--google-search)")
+    if not (a.opencode or a.codex or a.hermes or a.antigravity or a.gemini):
+        print("Nothing to do — pass --opencode / --codex / --hermes / --antigravity / --gemini.")
         return 0
 
-    # Resolve sources first so a burp-discovery failure doesn't half-wire hackerone.
+    # Resolve sources first so a burp-discovery failure doesn't half-wire other servers.
     sources = []
     if want_burp:
         if a.command:
@@ -278,11 +350,13 @@ def main():
                 print("✗ Could not find a 'burp' MCP server in ~/.claude.json.")
                 print("  Pass it explicitly, e.g.:")
                 print("    --command java --arg -jar --arg ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar --arg --sse-url --arg http://127.0.0.1:9876")
-                if not want_hackerone:
+                if not (want_hackerone or want_google_search):
                     return 1
-                print("  → continuing with hackerone only.")
+                print("  → continuing with remaining MCP server(s).")
     if want_hackerone:
         sources.append(("hackerone", hackerone_source()))
+    if want_google_search:
+        sources.append(("google-search", google_search_source()))
 
     if not sources:
         return 1
