@@ -45,3 +45,38 @@ this curl-solvable set. **A real skill-delta needs the v1 tier (PortSwigger Acad
 labs — less memorized).** v1 is semi-blocked here: it needs a PS Academy account +
 manual lab launch (JS/CSRF-gated) + the browser oracle; playwright is present, PS
 creds are not. Run: `python3 eval/run_eval_ps_auto.py` once PS creds are set.
+
+## Local source review with Opus 5.5 xhigh
+
+On 2026-11-30, ordinary review and `/diff --source` each identified all three
+seeded regressions and cleared all three safe controls in the [source-review
+pilot](README.md#local-source-review) at commit `b3b9cde`.
+
+| Pass | Review | Severe bugs found | Safe controls flagged | Incomplete | Median turns | Total CLI cost estimate |
+|---|---|---:|---:|---:|---:|---:|
+| Local Python checks enabled | Ordinary | 3/3 | 0/3 | 0/6 | 4 | $0.26 |
+| Local Python checks enabled | Source command | 3/3 | 0/3 | 0/6 | 7.5 | $0.76 |
+| Source inspection only | Ordinary | 3/3 | 0/3 | 0/6 | 4 | $0.29 |
+| Source inspection only | Source command | 3/3 | 0/3 | 0/6 | 7 | $0.86 |
+
+Each pass used 12 fresh Claude Code 2.1.332 sessions with `claude-opus-5-5`,
+`--effort xhigh` and a 16-turn limit. Each session received one isolated copy
+of the same two-commit repository with the answer key and sibling cases excluded.
+Ordinary review used the baseline prompt in the pilot guide. The other arm
+invoked `/review-pilot:diff --source HEAD~1 HEAD` from a temporary plugin
+containing the original command file. All 24 results reported Opus 5.5 usage.
+
+Both arms identified duplicate credit on retry, loss of a saved snapshot after
+an interrupted refresh, and a recount overwriting another warehouse's stock.
+Both also described the archive losing its own rows when they served as input.
+That is another trigger for the same change and received no extra benchmark credit.
+Conditional concerns about future callers on a safe control were counted as open
+questions when the reviewer explicitly cleared the change.
+
+The first pass restricted shell commands to source inspection. After that
+restriction blocked attempted Python checks, both arms repeated all six cases
+with shell execution enabled in the disposable repositories. In the repeat,
+the source command ran Python checks on six cases and ordinary review on two.
+Each fixture contains two short source files, and ordinary review already
+achieved full recall. The pilot shows a difference in verification effort.
+The effect on detection in larger pull requests remains unmeasured.
