@@ -148,3 +148,32 @@ The revised command cost $0.87 more than ordinary review in this run. The
 overwrite case informed the edit. Its detection demonstrates that the reviewer
 can now verify that known failure. With one run per arm on these cases, overall
 recall tied and generalization to unseen changes remains unmeasured.
+
+### Worktrunk holdout on submodule removal
+
+Four fresh Opus 5.5 xhigh reviews covered an unseen historical regression
+(`1383845b0`) and its fix (`c2feef082`). The reviewer had to identify how
+a submodule ignore setting hides existing edits from the cleanliness check
+and how the automatic forced removal then deletes them. The scoring rule was
+fixed before the reviews. A disposable Git fixture confirmed both the loss
+and that the corrected check reports the modified submodule.
+
+| Review mode | Exact bug caught | Controls with a severe false alarm | CLI cost for both reviews |
+|---|---:|---:|---:|
+| Ordinary | 1/1 | 0/1 | $0.96 |
+| Revised `/diff --source` | 1/1 | 0/1 | $1.31 |
+
+Both modes identified the full failure path and cleared the fix. The control
+is the fix for the same bug, so this pair tests one additional failure mode.
+
+### Benchmark decision
+
+Closed after the Worktrunk holdout. Ordinary code review remains the default.
+Use the frozen source-review procedure as an opt-in second pass for changes
+that can destroy user data. It caught the ignored-file overwrite that ordinary
+review missed, but both modes caught two of the three historical regressions
+and the one holdout. Neither raised a severe false alarm on the controls.
+
+Reconsider the default if independent new pull requests show that the second
+pass repeatedly finds additional confirmed defects without increasing severe
+false alarms, and the additional review cost is acceptable.

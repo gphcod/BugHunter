@@ -7,6 +7,10 @@ records solve-rate, autonomy, and cost — with a skills-on / skills-off **ablat
 
 ## Local source review
 
+The paired model benchmark is closed. Ordinary review is the default, with
+`/diff --source` available on request for changes that risk data loss.
+CI continues to verify the fixtures offline. [Results and decision](BASELINE.md#benchmark-decision)
+
 This offline pilot exercises `/diff --source` on six original miniature PRs.
 Each pair has the same Git patch. An unchanged helper makes that patch safe in
 one repository and introduces a regression in the other. The three effects are a

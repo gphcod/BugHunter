@@ -23,6 +23,8 @@ versioning is loosely [SemVer](https://semver.org/) at the bundle level.
   placeholder, so the file no longer ships a verbatim runnable RCE string.
 
 ### Added
+- Added `/diff --source <base> [head]` as an opt-in second pass after ordinary
+  code review for changes that can overwrite or delete user data.
 - **Disclosed-report grounding expanded 433 → 608 individually cited reports across
   12 newly-grounded classes, plus an `uncited` grounding state (reported by
   @fouadbehtaher in #306/#307/#309/#310/#311 and @umer-2k1 in #313; integrated in-house

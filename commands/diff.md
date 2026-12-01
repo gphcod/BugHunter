@@ -1,15 +1,17 @@
 ---
 name: diff
-description: "Review a local Git change for severe regressions with /diff --source <base> [head], or compare recon snapshots with /diff target.com [--no-save]."
+description: "Compare recon snapshots with /diff target.com [--no-save]. For an opt-in second pass on a local change with data-loss risk, use /diff --source <base> [head]."
 ---
 
 # /diff
 
 ## Local source review
 
-When the first argument is `--source`, use this workflow and finish with the
-source review. Example: `/diff --source main HEAD`. The head defaults to
-`HEAD`. Both arguments refer to commits in the current local repository.
+Ordinary code review is the default for local changes. When the user invokes
+this command with `--source` as the first argument, run only the following
+second pass. For example, after reviewing a migration that replaces stored
+data, run `/diff --source main HEAD`. The head defaults to `HEAD`. Both
+arguments refer to commits in the current local repository.
 
 1. Pass each revision as a literal argument to `git rev-parse --verify --end-of-options`
    with the `^{commit}` suffix. Use the returned commit IDs in subsequent commands.

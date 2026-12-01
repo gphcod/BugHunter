@@ -291,9 +291,12 @@ Required for external red-team work where targets are full enterprise estates ra
 
 ## 4. Decision tree — which skill for which task
 
-For a local pull request, use `/diff --source main HEAD` from the checkout.
-The reviewer follows changed code into its callers and storage layer and reports
-severe regressions with file references and a proposed regression test. [Command details](commands/diff.md#local-source-review)
+Start with an ordinary code review for a local pull request. If a checkout,
+worktree removal, overwrite, or migration could destroy user data, request a
+second pass from the checkout with `/diff --source main HEAD`. For a plugin
+install, use `/claude-bughunter:diff --source main HEAD`. The reviewer traces the first
+write or deletion and checks which contents survive in a disposable example.
+[Command details](commands/diff.md#local-source-review)
 
 | Task / question | Skill(s) |
 |---|---|
