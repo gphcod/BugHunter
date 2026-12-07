@@ -19,6 +19,7 @@ the engagement loop:
                                / KILL with reason.
   cbh report <finding.md>      emit a report draft (H1 / Bugcrowd / Intigriti /
                                Immunefi templates) based on finding metadata.
+  cbh evidence record|verify   record and compare local draft and attachment bytes.
   cbh scope import <program>   build or refresh scope.md from a program's
                                published scope (h1:/bugcrowd:/intigriti:/
                                yeswehack:<handle>, HackerOne MCP JSON, or
@@ -956,6 +957,26 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_evidence(args: argparse.Namespace) -> int:
+    from cbh import evidence
+
+    try:
+        if args.evidence_command == "record":
+            output = args.out or args.draft.parent / (args.draft.name + ".evidence.json")
+            evidence.record(args.draft, args.attach, output)
+            say(f"Evidence receipt written to {str(output)!r}")
+            return 0
+        results = evidence.verify(args.receipt)
+    except (evidence.EvidenceError, OSError) as exc:
+        reason = exc.strerror if isinstance(exc, OSError) else str(exc)
+        print(f"[error] evidence {args.evidence_command}: {reason}", file=sys.stderr)
+        return 2
+
+    for name, status in results:
+        say(f"{status:10} {name!r}")
+    return 0 if all(status == "match" for _, status in results) else 1
+
+
 # ============================================================
 # surface — consume a recon manifest, print the ranked surface
 # ============================================================
@@ -1255,6 +1276,18 @@ def main() -> int:
                                "(or set CBH_REPORTER); omitted -> placeholder")
     p_report.add_argument("--out", help="write draft to this path (else print to stdout)")
     p_report.set_defaults(func=cmd_report)
+
+    p_evidence = sub.add_parser("evidence", help="record and compare local report evidence files")
+    evidence_sub = p_evidence.add_subparsers(dest="evidence_command", required=True)
+    p_record = evidence_sub.add_parser("record", help="write a new SHA-256 receipt for an existing draft")
+    p_record.add_argument("draft", type=Path, help="path to the reviewed report draft")
+    p_record.add_argument("--attach", type=Path, action="append", default=[], metavar="FILE",
+                          help="local attachment to include (repeatable)")
+    p_record.add_argument("--out", type=Path, help="new receipt path (default: <draft>.evidence.json)")
+    p_record.set_defaults(func=cmd_evidence)
+    p_verify = evidence_sub.add_parser("verify", help="compare local files to an evidence receipt")
+    p_verify.add_argument("receipt", type=Path, help="path to the evidence receipt")
+    p_verify.set_defaults(func=cmd_evidence)
 
     p_scope = sub.add_parser("scope", help="program scope tools (import a program's scope into scope.md)")
     scope_sub = p_scope.add_subparsers(dest="scope_command", required=True)

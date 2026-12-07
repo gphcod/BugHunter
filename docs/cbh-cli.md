@@ -199,6 +199,23 @@ Parses the finding's YAML frontmatter + section headings, emits a platform-speci
 
 The draft will have `(fill in)` placeholders wherever the finding text didn't include the relevant section. **The CLI never invents content** — the operator owns each placeholder.
 
+### `cbh evidence record` and `cbh evidence verify`
+
+Review the draft and redact the attachments before recording the exact files you intend to hand off. [Evidence hygiene](../skills/evidence-hygiene/SKILL.md)
+
+```bash
+cbh evidence record handoff/draft.md --attach handoff/images/review.png
+cbh evidence verify handoff/draft.md.evidence.json
+```
+
+Use `--attach` once per attachment. The receipt goes beside the draft by default. Use `--out` to name a new receipt in an existing folder within the working directory. Keep the draft and attachments in or below the receipt folder. Keep that layout when copying the handoff. Recording publishes a new receipt atomically on filesystems that support hard links and refuses an existing receipt. Use a new name for a revised handoff.
+
+The receipt contains relative filenames, file sizes, and SHA-256 hashes. Keep it with the private handoff because filenames can identify people or systems. Verification reads only the listed files and reports `match`, `changed`, `missing`, or `unreadable`. It exits `0` when every file matches, `1` when a listed file differs or is unavailable, and `2` when the receipt cannot be read or has an invalid format or path. Receipt entries must use ordinary files and directories in a folder you trust.
+
+A match means the bytes agree with the receipt, including line endings. The receipt is unsigned and can be rewritten. The operator is responsible for redaction and finding validation.
+
+Adapted from the Agentic-Bug-Hunter approach to evidence integrity and local report handoff. [Evidence provenance](https://github.com/gphcod/Agentic-Bug-Hunter/blob/82f4512ec432765297c36e6b3ef7dc3fe5a58be2/docs/phase3-evidence-provenance.md) · [Report workflow](https://github.com/gphcod/Agentic-Bug-Hunter/blob/82f4512ec432765297c36e6b3ef7dc3fe5a58be2/docs/phase10-validation-report.md)
+
 ### `cbh scope import <program> [-o scope.md]` — program scope → `scope.md`
 
 ```bash
